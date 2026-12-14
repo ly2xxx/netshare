@@ -52,13 +52,15 @@ def test_get_started_labels_and_tab_key():
         assert 'tab_keys = ["demo", "create", "scan", "examples"]' in f.read()
 
 
-def test_chooser_shows_guided_greeting_and_disabled_funnel():
+def test_chooser_shows_guided_greeting_and_enabled_funnel():
     at = _run()
     assert not at.exception
     assert at.title[0].value == "🚀 Get Started"
     assert at.button(key="guided_choose_greeting_btn").disabled is False
-    assert at.button(key="guided_choose_funnel_btn").disabled is True
-    assert any("Coming soon" in c.value for c in at.caption)
+    assert "guided_choose_funnel_btn" in _keys(at)
+    assert at.button(key="guided_choose_funnel_btn").disabled is False
+    soon = _load_translations()["en"]["guided.choose.funnel_soon"]
+    assert not any(c.value == soon for c in at.caption)
 
 
 def test_choosing_greeting_opens_theme_step_with_progress():

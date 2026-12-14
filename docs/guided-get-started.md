@@ -94,7 +94,23 @@ Read from the code on 2026-12-14. Use these exactly.
 
 ## Done
 
-Nothing yet.
+Piece 1 (PR #19):
+- `streamlit/utils/wizard.py`: `GREETING_STEPS`, `start_path`, `get_step`,
+  `go_next`, `go_back`, `reset_guided`, `progress_fraction`, `strip_html`,
+  `missing_greeting_fields`.
+- `streamlit/tabs/demo_tab.py`: `render()` shows the chooser when
+  `guided_path != "greeting"`, else `st.progress`, `guided.progress` caption,
+  `guided_greeting.render_step(step)`, then Back (`guided_back_btn`), Next
+  (`guided_next_btn`, disabled from `missing_greeting_fields` on step 2) and
+  Start over (`guided_start_over_btn`). Steps total is `len(GREETING_STEPS)`.
+- `streamlit/tabs/guided_greeting.py`: `render_step(step)`, `_init_fields`,
+  `_render_greeting_card_preview(from_name, to_name, message, theme)`; the
+  background selectbox key is `guided_g_background_select`.
+- `streamlit/tests/test_wizard.py`, `streamlit/tests/test_guided_greeting.py`
+  (helpers `_run`, `_open_greeting`, `_keys`, `_load_translations`). AppTest
+  finds `st.image` as `at.get("image")` and `st.progress` value as
+  `at.get("progress")[0].proto.value` (a percentage). AppTest session state
+  can't be iterated: check keys by name with `in`.
 
 ## Piece 1: Get Started tab with the guided greeting
 
@@ -152,26 +168,35 @@ downloadable funnel QR, the same one the Marketing Funnel tab makes.
   `funnel_data` is built moves, unchanged, into
   `render_funnel_result(funnel_data: Dict, visible_message: str) -> None`,
   which the tab then calls. The tab looks and behaves the same.
-- `guided_choose_funnel_btn` is enabled and starts path `"funnel"`; the
-  `guided.choose.funnel_soon` caption is no longer shown.
+- `guided_choose_funnel_btn` is enabled, starts path `"funnel"`, and the
+  `funnel_soon` caption goes; `demo_tab` uses `FUNNEL_STEPS` on that path.
 - New `streamlit/tabs/guided_funnel.py` with `render_step(step: int)`. Fields,
   with the funnel tab's defaults: `guided_f_video_url`, `guided_f_landing_url`,
   `guided_f_headline` (`"🎁 EXCLUSIVE OFFER"`), `guided_f_offer_text`,
   `guided_f_cta_text` (`"Shop Now →"`), `guided_f_promo_code`,
   `guided_f_urgency`, `guided_f_brand`, `guided_f_theme` (`"fireworks"`),
   `guided_f_visible`.
-  - **content**: video URL (optional; `validate_video_url` result shown) and
+  - **content**: video URL (optional; `validate_video_url` result shown),
     landing page URL (required).
-  - **offer**: headline, offer description, call-to-action text (required),
-    promo code and urgency (optional).
+  - **offer**: headline, offer description, CTA text (required), promo code,
+    urgency (optional).
   - **branding**: brand name, theme (the funnel tab's five), QR label.
   - **generate**: a summary, then `guided_generate_btn`; when
     `guided_generated`, `render_funnel_result(...)` with the stored fields.
-  Next is disabled while `missing_funnel_fields` returns anything for the
-  current step's fields.
+  Next is disabled on content while `"landing_url"` is missing, and on offer
+  while any of the other three are (`missing_funnel_fields` filtered).
+- **Greeting fixes from piece 1's review**, in `guided_greeting.py`:
+  `_render_greeting_card_preview` escapes `from_name` and `to_name` with
+  `html.escape`; the message `st.text_area` gets an `on_change` callback that
+  strips HTML from `st.session_state.guided_g_message_input` itself (so the
+  box shows clean text) and sets `guided_g_html_removed = True`, which shows
+  the `guided.greeting.html_removed` warning once; the theme buttons' `help`
+  is `_("guided.greeting.theme_help", theme=...)`.
 - Tests: `test_wizard.py` gains `is_http_url` and `missing_funnel_fields`
-  cases. `streamlit/tests/test_guided_funnel.py` (AppTest): the funnel path
-  starts, a landing URL without `https://` keeps Next disabled, the steps walk
-  through, generating shows one download button, and switching paths with
-  Start over keeps no funnel values. `streamlit/tests/test_funnel_tab.py`:
+  cases; `test_guided_greeting.py` gains: From `<i>X</i>` shows escaped in the
+  preview, and the message box holds clean text after stripping.
+  `streamlit/tests/test_guided_funnel.py` (AppTest): the funnel path starts,
+  a landing URL without `https://` keeps Next disabled, the steps walk
+  through, generating shows one download button, and Start over keeps no
+  funnel values. `streamlit/tests/test_funnel_tab.py`:
   `render_funnel_result` with sample data shows one download button.

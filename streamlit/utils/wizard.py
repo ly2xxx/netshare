@@ -68,8 +68,12 @@ def missing_greeting_fields(fields: Mapping[str, Any]) -> List[str]:
 
 
 def is_http_url(url: str) -> bool:
-    """True when ``url`` starts with http:// or https://."""
-    return isinstance(url, str) and url.strip().startswith(("http://", "https://"))
+    """True when ``url`` starts with http:// or https://, in any letter case.
+
+    Schemes are case-insensitive, and phone keyboards often capitalise the
+    first letter ("Https://...").
+    """
+    return isinstance(url, str) and url.strip().lower().startswith(("http://", "https://"))
 
 
 def missing_funnel_fields(fields: Mapping[str, Any]) -> List[str]:

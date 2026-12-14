@@ -178,3 +178,10 @@ def test_generate_uses_stored_values_and_visible_message(monkeypatch):
     assert data["brand"] == "Acme"
     assert data["theme"] == "fireworks"
     assert captured["visible"] == "Scan me"
+
+
+def test_capitalised_landing_url_enables_next():
+    at = _open_funnel()
+    _set(at, "guided_f_landing_url_input", "Https://Google.com")
+    assert at.button(key="guided_next_btn").disabled is False
+    assert not any("landing_url" in w.value for w in at.warning)

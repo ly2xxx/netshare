@@ -340,7 +340,8 @@
     "guided.funnel.visible": "📝 QR label (optional)",
     "guided.funnel.summary": "**{headline}** · {cta_text} → {landing_url} · Brand: {brand} · Theme: {theme} · Promo: {promo_code} · Urgency: {urgency}\n\n{offer_text}",
     "guided.funnel.not_generated": "Your funnel QR code will appear here after you generate it.",
-    "guided.funnel.generate_button": "🚀 Generate funnel QR"
+    "guided.funnel.generate_button": "🚀 Generate funnel QR",
+    "guided.greeting.theme_help": "Select the {theme} theme"
   },
   "zh": {
     "_comment_common": "=== 通用/共享翻译 ===",
@@ -683,6 +684,7 @@
     "guided.funnel.visible": "📝 二维码标签（可选）",
     "guided.funnel.summary": "**{headline}** · {cta_text} → {landing_url} · 品牌：{brand} · 主题：{theme} · 优惠码：{promo_code} · 紧迫感：{urgency}\n\n{offer_text}",
     "guided.funnel.not_generated": "生成后营销漏斗二维码将显示在这里。",
-    "guided.funnel.generate_button": "🚀 生成营销漏斗二维码"
+    "guided.funnel.generate_button": "🚀 生成营销漏斗二维码",
+    "guided.greeting.theme_help": "选择 {theme} 主题"
   }
 }

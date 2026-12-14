@@ -95,3 +95,10 @@ def test_missing_funnel_fields_order_http_and_optional_fields():
     complete = {**fields, "headline": "Hi"}
     assert missing_funnel_fields(complete) == []
     assert missing_funnel_fields({**complete, "promo_code": "", "urgency": None}) == []
+
+
+def test_is_http_url_ignores_scheme_case():
+    assert is_http_url("Https://Google.com") is True
+    assert is_http_url("HTTP://example.com") is True
+    assert missing_funnel_fields({"landing_url": "Https://Google.com", "headline": "H",
+                                  "offer_text": "O", "cta_text": "C"}) == []

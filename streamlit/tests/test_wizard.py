@@ -1,5 +1,8 @@
 """Unit tests for the guided flow's pure helpers (utils/wizard.py)."""
 from utils.wizard import (
+    FUNNEL_STEPS,
+    is_http_url,
+    missing_funnel_fields,
     GREETING_STEPS,
     get_step,
     go_back,
@@ -73,3 +76,22 @@ def test_reset_guided_deletes_only_guided_keys():
     state = {"guided_path": "greeting", "guided_step": 1, "unrelated": "keep"}
     reset_guided(state)
     assert state == {"unrelated": "keep"}
+
+
+def test_funnel_steps_and_is_http_url():
+    assert FUNNEL_STEPS == ["content", "offer", "branding", "generate"]
+    assert is_http_url("http://example.com") is True
+    assert is_http_url("https://example.com") is True
+    assert is_http_url("example.com") is False
+    assert is_http_url("ftp://example.com") is False
+    assert is_http_url("") is False
+
+
+def test_missing_funnel_fields_order_http_and_optional_fields():
+    assert missing_funnel_fields({}) == ["landing_url", "headline", "offer_text", "cta_text"]
+    fields = {"landing_url": "https://example.com", "headline": " ", "offer_text": "Deal", "cta_text": "Buy"}
+    assert missing_funnel_fields(fields) == ["headline"]
+    assert missing_funnel_fields({**fields, "landing_url": "example.com"}) == ["landing_url", "headline"]
+    complete = {**fields, "headline": "Hi"}
+    assert missing_funnel_fields(complete) == []
+    assert missing_funnel_fields({**complete, "promo_code": "", "urgency": None}) == []

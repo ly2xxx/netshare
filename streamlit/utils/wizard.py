@@ -9,6 +9,7 @@ import re
 from typing import Any, List, Mapping, MutableMapping, Tuple
 
 GREETING_STEPS = ["theme", "background", "message", "generate"]
+FUNNEL_STEPS = ["content", "offer", "branding", "generate"]
 
 _GUIDED_PREFIX = "guided_"
 _TAG_RE = re.compile(r"<[^>]+>")
@@ -62,5 +63,26 @@ def missing_greeting_fields(fields: Mapping[str, Any]) -> List[str]:
     for name in ("from", "to", "message"):
         value = fields.get(name)
         if value is None or not str(value).strip():
+            missing.append(name)
+    return missing
+
+
+def is_http_url(url: str) -> bool:
+    """True when ``url`` starts with http:// or https://."""
+    return isinstance(url, str) and url.strip().startswith(("http://", "https://"))
+
+
+def missing_funnel_fields(fields: Mapping[str, Any]) -> List[str]:
+    """Names of the required funnel fields that are missing or blank, in order.
+
+    A landing_url that isn't an http(s) URL counts as missing.
+    """
+    missing = []
+    for name in ("landing_url", "headline", "offer_text", "cta_text"):
+        value = fields.get(name)
+        if name == "landing_url":
+            if not is_http_url(str(value or "")):
+                missing.append(name)
+        elif value is None or not str(value).strip():
             missing.append(name)
     return missing

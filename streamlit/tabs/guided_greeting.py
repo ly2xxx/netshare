@@ -6,6 +6,7 @@ Each field is stored in its own guided_g_* session key. Widgets use the key
 on every run, because Streamlit drops a widget's key when it isn't rendered.
 """
 
+import html
 import os
 from datetime import datetime
 
@@ -46,7 +47,7 @@ def _render_theme_step() -> None:
             st.button(
                 THEME_ICONS.get(theme) or theme,
                 key=f"guided_theme_{theme}",
-                help=theme.replace("_", " ").title(),
+                help=_("guided.greeting.theme_help", theme=theme.replace("_", " ").title()),
                 width='stretch',
                 type="primary" if st.session_state.get("guided_g_theme") == theme else "secondary",
                 on_click=_set_theme,
@@ -75,18 +76,30 @@ def _render_background_step() -> None:
 def _render_greeting_card_preview(from_name: str, to_name: str, message: str, theme: str) -> None:
     """Live card preview, in the same style as the Create Greeting tab."""
     theme_emoji = THEME_ICONS.get(theme) or "🎁"
+    safe_from = html.escape(from_name)
+    safe_to = html.escape(to_name)
     st.markdown(f"""
 <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 20px; color: white; box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4); max-width: 600px; margin: 0 auto;">
     <div style="text-align: center; margin-bottom: 20px;">
         <div style="font-size: 3em; margin-bottom: 10px;">{theme_emoji}</div>
     </div>
     <div style="background: rgba(255,255,255,0.95); color: #333; padding: 25px; border-radius: 15px; position: relative;">
-        <p style="margin: 5px 0 0 0; font-weight: 600; font-size: 1.1em;">{_("guided.greeting.from")}: {from_name}</p>
-        <p style="margin: 5px 0 20px 0; font-weight: 600; font-size: 1.1em;">{_("guided.greeting.to")}: {to_name}</p>
+        <p style="margin: 5px 0 0 0; font-weight: 600; font-size: 1.1em;">{_("guided.greeting.from")}: {safe_from}</p>
+        <p style="margin: 5px 0 20px 0; font-weight: 600; font-size: 1.1em;">{_("guided.greeting.to")}: {safe_to}</p>
         <p style="font-family: Georgia, serif; font-size: 1.15em; line-height: 1.6; color: #444; font-style: italic; margin: 0;">"{message}"</p>
     </div>
 </div>
 """, unsafe_allow_html=True)
+
+
+def _strip_message_html() -> None:
+    """on_change for the message box: strip HTML in the box itself, flag the warning."""
+    raw = st.session_state.get("guided_g_message_input", "")
+    clean, changed = strip_html(raw)
+    st.session_state.guided_g_message = clean
+    if changed:
+        st.session_state.guided_g_message_input = clean
+        st.session_state.guided_g_html_removed = True
 
 
 def _render_message_step() -> None:
@@ -113,11 +126,11 @@ def _render_message_step() -> None:
         value=st.session_state.get("guided_g_message", ""),
         height=100,
         key="guided_g_message_input",
+        on_change=_strip_message_html,
     )
-    clean_message, changed = strip_html(message_value)
-    if changed:
+    if st.session_state.pop("guided_g_html_removed", False):
         st.warning(_("guided.greeting.html_removed"))
-    st.session_state.guided_g_message = clean_message
+    st.session_state.guided_g_message = message_value
 
     visible_value = st.text_input(
         _("guided.greeting.visible_label"),

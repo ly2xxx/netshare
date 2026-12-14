@@ -14,7 +14,7 @@ from config import THEME_ICONS
 from i18n import get_text as _
 from utils.demo_data import get_seasonal_demo
 from utils.file_utils import get_available_gifs
-from utils.wizard import GREETING_STEPS
+from utils.wizard import GREETING_STEPS, missing_greeting_fields, strip_html
 
 APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -69,8 +69,74 @@ def _render_background_step() -> None:
         st.image(os.path.join(APP_DIR, "gif", background), caption=background)
 
 
+def _render_greeting_card_preview(from_name: str, to_name: str, message: str, theme: str) -> None:
+    """Live card preview, in the same style as the Create Greeting tab."""
+    theme_emoji = THEME_ICONS.get(theme) or "🎁"
+    st.markdown(f"""
+<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 20px; color: white; box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4); max-width: 600px; margin: 0 auto;">
+    <div style="text-align: center; margin-bottom: 20px;">
+        <div style="font-size: 3em; margin-bottom: 10px;">{theme_emoji}</div>
+    </div>
+    <div style="background: rgba(255,255,255,0.95); color: #333; padding: 25px; border-radius: 15px; position: relative;">
+        <p style="margin: 5px 0 0 0; font-weight: 600; font-size: 1.1em;">{_("guided.greeting.from")}: {from_name}</p>
+        <p style="margin: 5px 0 20px 0; font-weight: 600; font-size: 1.1em;">{_("guided.greeting.to")}: {to_name}</p>
+        <p style="font-family: Georgia, serif; font-size: 1.15em; line-height: 1.6; color: #444; font-style: italic; margin: 0;">"{message}"</p>
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
+
 def _render_message_step() -> None:
     st.subheader(_("guided.steps.message.title"))
+
+    col1, col2 = st.columns(2)
+    with col1:
+        from_value = st.text_input(
+            _("guided.greeting.from"),
+            value=st.session_state.get("guided_g_from", ""),
+            key="guided_g_from_input",
+        )
+    with col2:
+        to_value = st.text_input(
+            _("guided.greeting.to"),
+            value=st.session_state.get("guided_g_to", ""),
+            key="guided_g_to_input",
+        )
+    st.session_state.guided_g_from = from_value
+    st.session_state.guided_g_to = to_value
+
+    message_value = st.text_area(
+        _("guided.greeting.message"),
+        value=st.session_state.get("guided_g_message", ""),
+        height=100,
+        key="guided_g_message_input",
+    )
+    clean_message, changed = strip_html(message_value)
+    if changed:
+        st.warning(_("guided.greeting.html_removed"))
+    st.session_state.guided_g_message = clean_message
+
+    visible_value = st.text_input(
+        _("guided.greeting.visible_label"),
+        value=st.session_state.get("guided_g_visible", ""),
+        key="guided_g_visible_input",
+    )
+    st.session_state.guided_g_visible = visible_value
+
+    missing = missing_greeting_fields({
+        "from": st.session_state.guided_g_from,
+        "to": st.session_state.guided_g_to,
+        "message": st.session_state.guided_g_message,
+    })
+    if missing:
+        st.warning(_("guided.missing_fields", fields=", ".join(missing)))
+
+    _render_greeting_card_preview(
+        st.session_state.guided_g_from,
+        st.session_state.guided_g_to,
+        st.session_state.guided_g_message,
+        st.session_state.guided_g_theme,
+    )
 
 
 def _render_generate_step() -> None:

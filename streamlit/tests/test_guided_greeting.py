@@ -130,3 +130,85 @@ def test_translations_cover_guided_keys():
     assert set(translations["en"]) == set(translations["zh"])
     for key in PHASE2_KEYS:
         assert key in translations["en"] and key in translations["zh"], key
+
+
+# ---------------------------------------------------------------------------
+# Phase 3: message step
+# ---------------------------------------------------------------------------
+
+def _open_message_step():
+    at = _open_greeting()
+    at.button(key="guided_next_btn").click().run(timeout=30)
+    at.button(key="guided_next_btn").click().run(timeout=30)
+    assert at.session_state["guided_step"] == 2
+    return at
+
+
+def _preview_text(at):
+    return "\n".join(m.value for m in at.markdown)
+
+
+def test_message_step_widgets_and_live_preview():
+    at = _open_message_step()
+    assert not at.exception
+    demo = get_seasonal_demo()
+    assert at.text_input(key="guided_g_from_input").value == demo.from_name
+    assert at.text_input(key="guided_g_to_input").value == demo.to_name
+    assert at.text_area(key="guided_g_message_input").value == demo.message
+    assert at.text_input(key="guided_g_visible_input").value == ""
+    assert demo.message in _preview_text(at)
+
+
+def test_message_widget_values_write_back():
+    at = _open_message_step()
+    at.text_input(key="guided_g_from_input").input("Alice")
+    at.text_input(key="guided_g_to_input").input("Bob")
+    at.text_area(key="guided_g_message_input").input("Hello")
+    at.text_input(key="guided_g_visible_input").input("Scan me")
+    at.run(timeout=30)
+    assert not at.exception
+    assert at.session_state["guided_g_from"] == "Alice"
+    assert at.session_state["guided_g_to"] == "Bob"
+    assert at.session_state["guided_g_message"] == "Hello"
+    assert at.session_state["guided_g_visible"] == "Scan me"
+    preview = _preview_text(at)
+    assert "Alice" in preview and "Bob" in preview and "Hello" in preview
+
+
+def test_message_html_is_stripped_with_warning():
+    at = _open_message_step()
+    at.text_area(key="guided_g_message_input").input("<b>Hello</b> world").run(timeout=30)
+    assert not at.exception
+    assert at.session_state["guided_g_message"] == "Hello world"
+    assert any("HTML tags" in w.value for w in at.warning)
+    preview = _preview_text(at)
+    assert '"Hello world"' in preview
+    assert "<b>Hello</b>" not in preview
+
+
+def test_missing_fields_warn_and_disable_next():
+    at = _open_message_step()
+    at.text_input(key="guided_g_from_input").input(" ")
+    at.text_input(key="guided_g_to_input").input("")
+    at.text_area(key="guided_g_message_input").input("")
+    at.run(timeout=30)
+    assert not at.exception
+    assert at.button(key="guided_next_btn").disabled is True
+    assert any("from, to, message" in w.value for w in at.warning)
+
+    at.text_input(key="guided_g_from_input").input("A")
+    at.text_input(key="guided_g_to_input").input("B")
+    at.text_area(key="guided_g_message_input").input("Hi")
+    at.run(timeout=30)
+    assert at.button(key="guided_next_btn").disabled is False
+    assert not any("Please fill in" in w.value for w in at.warning)
+
+
+def test_message_stored_value_survives_navigation():
+    at = _open_message_step()
+    at.text_input(key="guided_g_from_input").input("Stored").run(timeout=30)
+    at.button(key="guided_back_btn").click().run(timeout=30)
+    assert at.session_state["guided_step"] == 1
+    at.button(key="guided_next_btn").click().run(timeout=30)
+    assert at.session_state["guided_step"] == 2
+    assert at.text_input(key="guided_g_from_input").value == "Stored"

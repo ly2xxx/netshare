@@ -1,0 +1,177 @@
+# Guided Get Started
+
+New visitors to the QR Greeting app (`streamlit/`) land on the first tab, today a
+"Try Demo" that only previews a sample greeting. This epic turns that tab into
+**🚀 Get Started**: the visitor picks a path, a greeting or a marketing funnel,
+and is walked through it one step at a time, ending with a real QR code they can
+download. It is built in 2 pieces, one SDLC feature each, in order. Each piece
+builds on the code the earlier ones merged: extend those files, never redesign
+them.
+
+## Rules for every piece
+
+- **The tab**: the guided flow lives in `streamlit/tabs/demo_tab.py` (whose
+  `render()` is called by `streamlit/app.py` for tab key `"demo"`). Its old
+  demo content (seasonal sample card, disabled download) is replaced. Keep the
+  tab key `"demo"` so `?tab=demo` links keep working; only the label changes.
+- **The other tabs stay as they are**: `create_tab.py` and `funnel_tab.py` keep
+  their look and behaviour. The guided flow reuses their helpers; the only
+  allowed change to them is moving code into a function they then call.
+- **Wizard state** lives in `st.session_state` under keys starting `guided_`,
+  never under the Create or Funnel tabs' keys. The pure helpers in
+  `streamlit/utils/wizard.py` take that mapping as `state` (any
+  `MutableMapping`, so tests pass a plain `dict`) and never import streamlit.
+- **Widgets and stored values use different keys.** Streamlit drops a widget's
+  key when the widget isn't rendered, which happens on every step change. Each
+  field is stored in its own `guided_*` key; its widget gets key
+  `<that key>_input`, is created with `value=` the stored value, and the
+  returned value is written back to the stored key on every run.
+- **Navigation**: one step is shown at a time, with `st.progress` and the text
+  `guided.progress` above it, a **Back** button (hidden on step 0) and a
+  **Next** button (absent on the last step), and **Start over** under them,
+  which clears every `guided_` key. Buttons change state through `on_click`
+  callbacks, not `st.rerun()`. Next is `disabled` while the step's required
+  fields are missing, and an `st.warning` with `guided.missing_fields` names them.
+- **Text**: every new user-facing string is a key under `guided.` in
+  `streamlit/translations.json`, in both `en` and `zh`, read with
+  `get_text as _` from `i18n`. `test_baseline.py` fails when the two languages'
+  keys differ.
+- **Tests**: pytest, in `streamlit/tests/` (copy `test_baseline.py`'s style).
+  Pure helpers get plain unit tests; screens get `streamlit.testing.v1.AppTest`
+  tests (pattern in the Facts). No network, no secrets, no files written.
+- **Never in scope**: custom video URLs as greeting backgrounds, animated QR,
+  batch mode, URL prefill (`?from=`, `?landing_url=`) for the guided flow,
+  removing the old `demo_tab.*` translation keys, and `utils/demo_data.py`
+  changes.
+
+## Facts the plan must not guess
+
+Read from the code on 2026-12-14. Use these exactly.
+
+- Run tests from the repository root with `python -m pytest -q`;
+  `pytest.ini` sets `testpaths = streamlit/tests`, and
+  `streamlit/tests/conftest.py` puts `streamlit/` on `sys.path`, so tests import
+  `tabs.demo_tab`, `utils.wizard`, `config`, `i18n` directly.
+- AppTest pattern, verified here:
+  ```python
+  from streamlit.testing.v1 import AppTest
+  def _app():
+      from tabs import demo_tab
+      demo_tab.render()
+  at = AppTest.from_function(_app).run(timeout=30)
+  at.button(key="guided_next_btn").click().run(timeout=30)
+  assert not at.exception
+  assert len(at.get("download_button")) == 1
+  ```
+- `streamlit/translations.json` is `{"en": {key: text}, "zh": {key: text}}`
+  with flat dotted keys. `_(key, **kwargs)` formats `{name}` placeholders and
+  falls back to English, then to the key. The tab label is `app.tabs.demo`
+  (en `"🎁 Try Demo"`).
+- `config.THEME_ICONS`: `snowflake, fireworks, lights, stars, confetti,
+  champagne, hearts, valentine, farewell, burn_after_read` map to emojis;
+  `general` maps to `None`. `config.THEME_COLORS[theme]` has `"module"` and
+  `"ring"` hex colours.
+- `utils.demo_data.get_seasonal_demo()` returns a `DemoGreeting` with
+  `from_name, to_name, occasion, message, theme, animation`.
+- `utils.file_utils.get_available_gifs() -> List[str]`: sorted file names in
+  `streamlit/gif/` (`.gif`, `.jpg`, `.jpeg`); the file is at
+  `os.path.join(<streamlit dir>, "gif", name)`.
+- `tabs.components.render_qr_generation_flow(from_name, to_name, message,
+  theme, background="", visible_message="", all_sides=False, ...) -> None`
+  draws the QR, its stats, a download button and a donation link.
+- `qr.display.display_greeting_letter(greeting: Dict)` takes keys `to, from,
+  message, theme, background, created` (`created` as `%Y-%m-%d`).
+- `tabs.funnel_tab.encode_funnel_to_url(funnel_data: Dict) -> str` reads keys
+  `brand, theme, video_url, offer_text, headline, cta_text, landing_url,
+  promo_code, urgency`, and drops empty ones.
+- `qr.generator.generate_qr_code(data, theme="general", visible_message=None,
+  all_sides=False, ..., module_color=None, position_ring_color=None) -> Image`;
+  `qr.display.display_qr_with_protection(qr_img, caption="", width=None)`;
+  `utils.download_tracker.log_download(filename)`;
+  `utils.video_utils.validate_video_url(url) -> (is_valid, video_type, error_msg)`.
+- The funnel tab's themes are exactly `fireworks, lights, confetti, stars,
+  champagne`, labelled as in `funnel_tab.py`'s `theme_options`.
+
+## Done
+
+Nothing yet.
+
+## Piece 1: Get Started tab with the guided greeting
+
+The first tab is renamed **🚀 Get Started**; the visitor chooses a path and is
+walked through creating a greeting in four steps, ending with a downloadable QR.
+
+- `streamlit/utils/wizard.py` (new): `GREETING_STEPS = ["theme", "background",
+  "message", "generate"]`; `start_path(state, path)` sets `guided_path`,
+  `guided_step = 0`, `guided_generated = False`; `get_step(state) -> int`
+  (default 0); `go_next(state, total)` / `go_back(state)` move one step,
+  clamped to `0..total-1`, and set `guided_generated = False`;
+  `reset_guided(state)` deletes every key starting `guided_`;
+  `progress_fraction(step, total) -> float` is `(step + 1) / total`;
+  `strip_html(text) -> (clean_text, changed)` removes `<...>` tags;
+  `missing_greeting_fields(fields) -> list[str]` returns those of `"from"`,
+  `"to"`, `"message"` that are empty or whitespace, in that order.
+- `app.tabs.demo` becomes en `"🚀 Get Started"`, zh `"🚀 开始使用"`.
+- `demo_tab.render()`: header from `guided.header` and `guided.subtitle`. With
+  no `guided_path`, a chooser: button `guided_choose_greeting_btn` (starts path
+  `"greeting"`) and button `guided_choose_funnel_btn`, `disabled=True` with the
+  caption `guided.choose.funnel_soon` until Piece 2.
+- New `streamlit/tabs/guided_greeting.py`, `render_step(step: int)`, called
+  by `demo_tab` on the greeting path. Fields start from
+  `get_seasonal_demo()`: `guided_g_theme`, `guided_g_background` (`""` = none),
+  `guided_g_from`, `guided_g_to`, `guided_g_message`, `guided_g_visible`.
+  - **theme**: one button per `THEME_ICONS` theme except `general`, key
+    `guided_theme_<theme>`, `type="primary"` for the selected one.
+  - **background**: `st.selectbox` of `guided.greeting.no_background` plus
+    `get_available_gifs()`, with an `st.image` preview of the chosen file.
+  - **message**: From, To, Message, optional QR label (`guided_g_visible`),
+    and a live card preview. HTML is stripped with `strip_html` and an
+    `st.warning` shown. Next is disabled while `missing_greeting_fields`
+    returns anything.
+  - **generate**: a summary, then `guided_generate_btn` sets
+    `guided_generated = True`; then `render_qr_generation_flow(...)` with the
+    stored fields, beside `display_greeting_letter(...)`.
+- Tests: `streamlit/tests/test_wizard.py` covers every helper (clamping, and
+  `reset_guided` keeping other keys).
+  `streamlit/tests/test_guided_greeting.py` (AppTest): the chooser shows, the
+  funnel button is disabled, Next walks to step 3, an empty Message disables
+  Next, Back returns, generating shows one download button, and Start over
+  returns to the chooser.
+
+## Piece 2: Guided marketing funnel
+
+The chooser's marketing funnel path is enabled: four steps that end with a
+downloadable funnel QR, the same one the Marketing Funnel tab makes.
+
+- `utils/wizard.py` adds `FUNNEL_STEPS = ["content", "offer", "branding",
+  "generate"]`, `is_http_url(url) -> bool` (starts with `http://` or
+  `https://`), and `missing_funnel_fields(fields) -> list[str]` over
+  `"landing_url"`, `"headline"`, `"offer_text"`, `"cta_text"`, in that order;
+  a `landing_url` that fails `is_http_url` counts as missing.
+- `funnel_tab.py`: the code under `if generate_btn and can_generate:` after
+  `funnel_data` is built moves, unchanged, into
+  `render_funnel_result(funnel_data: Dict, visible_message: str) -> None`,
+  which the tab then calls. The tab looks and behaves the same.
+- `guided_choose_funnel_btn` is enabled and starts path `"funnel"`; the
+  `guided.choose.funnel_soon` caption is no longer shown.
+- New `streamlit/tabs/guided_funnel.py` with `render_step(step: int)`. Fields,
+  with the funnel tab's defaults: `guided_f_video_url`, `guided_f_landing_url`,
+  `guided_f_headline` (`"🎁 EXCLUSIVE OFFER"`), `guided_f_offer_text`,
+  `guided_f_cta_text` (`"Shop Now →"`), `guided_f_promo_code`,
+  `guided_f_urgency`, `guided_f_brand`, `guided_f_theme` (`"fireworks"`),
+  `guided_f_visible`.
+  - **content**: video URL (optional; `validate_video_url` result shown) and
+    landing page URL (required).
+  - **offer**: headline, offer description, call-to-action text (required),
+    promo code and urgency (optional).
+  - **branding**: brand name, theme (the funnel tab's five), QR label.
+  - **generate**: a summary, then `guided_generate_btn`; when
+    `guided_generated`, `render_funnel_result(...)` with the stored fields.
+  Next is disabled while `missing_funnel_fields` returns anything for the
+  current step's fields.
+- Tests: `test_wizard.py` gains `is_http_url` and `missing_funnel_fields`
+  cases. `streamlit/tests/test_guided_funnel.py` (AppTest): the funnel path
+  starts, a landing URL without `https://` keeps Next disabled, the steps walk
+  through, generating shows one download button, and switching paths with
+  Start over keeps no funnel values. `streamlit/tests/test_funnel_tab.py`:
+  `render_funnel_result` with sample data shows one download button.

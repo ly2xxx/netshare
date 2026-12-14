@@ -17,3 +17,5 @@ jobs:
     with:
       # The same test suite as sdlc.yml.
       test-command: python -m pytest -q
+      # The root netshare package plus the Streamlit app's own requirements.
+      install-command: uv pip install -e . -r streamlit/requirements.txt

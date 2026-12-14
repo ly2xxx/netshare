@@ -21,6 +21,16 @@ from utils.video_utils import validate_video_url, convert_to_embed_url
 from utils.download_tracker import log_download
 
 
+# Funnel themes and their labels (also used by the guided Get Started flow)
+theme_options = {
+    "fireworks": "🎆 Fireworks (Excitement)",
+    "lights": "✨ Lights (Premium)",
+    "confetti": "🎉 Confetti (Celebration)",
+    "stars": "⭐ Stars (Aspirational)",
+    "champagne": "🥂 Champagne (Luxury)",
+}
+
+
 def load_funnel_params_from_url():
     """
     Load pre-filled data from URL parameters (from NetPull redirect).
@@ -85,6 +95,127 @@ def encode_funnel_to_url(funnel_data: Dict) -> str:
     params = {k: v for k, v in params.items() if v}
     
     return f"{base_url}?{urllib.parse.urlencode(params)}"
+
+
+def render_funnel_result(funnel_data: Dict, visible_message: str) -> None:
+    """
+    Render a generated funnel: QR code, download button, preview and usage tips.
+
+    Shared by this tab and the guided Get Started flow.
+    """
+    video_url = funnel_data.get("video_url", "")
+    headline = funnel_data.get("headline", "")
+    offer_text = funnel_data.get("offer_text", "")
+    cta_text = funnel_data.get("cta_text", "")
+    promo_code = funnel_data.get("promo_code", "")
+    urgency_text = funnel_data.get("urgency", "")
+    brand_name = funnel_data.get("brand", "")
+    selected_theme = funnel_data.get("theme", "fireworks")
+
+    # Encode to URL
+    funnel_url = encode_funnel_to_url(funnel_data)
+
+    st.success("✅ Marketing Funnel QR Generated!")
+
+    # Display results
+    result_col1, result_col2 = st.columns([1, 1])
+
+    with result_col1:
+        st.markdown("#### 📱 Your Funnel QR Code")
+
+        # Get theme colors
+        theme_colors = THEME_COLORS.get(selected_theme, THEME_COLORS["fireworks"])
+
+        # Generate QR
+        qr_img = generate_qr_code(
+            funnel_url,
+            theme=selected_theme,
+            visible_message=visible_message if visible_message else None,
+            module_color=theme_colors["module"],
+            position_ring_color=theme_colors["ring"]
+        )
+
+        display_qr_with_protection(qr_img, caption="Scan to preview your funnel")
+
+        # Download button
+        buf = io.BytesIO()
+        qr_img.save(buf, format='PNG')
+        filename = f"funnel_qr_{brand_name or 'marketing'}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.png"
+
+        st.download_button(
+            label="⬇️ Download QR Code",
+            data=buf.getvalue(),
+            file_name=filename,
+            mime="image/png",
+            use_container_width=True,
+            on_click=log_download,
+            args=(filename,)
+        )
+
+    with result_col2:
+        st.markdown("#### 👀 Preview: What Users See")
+
+        # Mockup of the funnel experience
+        st.markdown(f"""
+        <div style="border: 3px solid #333; border-radius: 20px; padding: 15px; 
+                    background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
+                    color: white; max-width: 350px; margin: 0 auto;">
+            <div style="background: #000; border-radius: 10px; height: 150px; 
+                        display: flex; align-items: center; justify-content: center;
+                        margin-bottom: 15px; position: relative;">
+                <span style="font-size: 3em;">🎬</span>
+                <div style="position: absolute; bottom: 5px; right: 10px; 
+                            background: rgba(255,255,255,0.2); padding: 2px 8px; 
+                            border-radius: 3px; font-size: 0.8em;">
+                    {"Video Playing..." if video_url else "No video"}
+                </div>
+            </div>
+            <div style="background: rgba(255,255,255,0.95); color: #333; 
+                        padding: 20px; border-radius: 15px; text-align: center;">
+                <div style="font-size: 1.3em; font-weight: bold; margin-bottom: 10px;">
+                    {headline}
+                </div>
+                <div style="font-size: 0.95em; margin-bottom: 15px; line-height: 1.4;">
+                    {offer_text[:100]}{'...' if len(offer_text) > 100 else ''}
+                </div>
+                {"<div style='background: #ffd700; color: #333; padding: 5px 15px; border-radius: 5px; font-weight: bold; margin-bottom: 10px; display: inline-block;'>🏷️ " + promo_code + "</div>" if promo_code else ""}
+                {"<div style='color: #e74c3c; font-size: 0.85em; margin-bottom: 10px;'>⏰ " + urgency_text + "</div>" if urgency_text else ""}
+                <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+                            color: white; padding: 12px 25px; border-radius: 25px; 
+                            font-weight: bold; cursor: pointer; display: inline-block;">
+                    {cta_text}
+                </div>
+            </div>
+            <div style="text-align: center; margin-top: 10px; font-size: 0.8em; opacity: 0.7;">
+                {f"from {brand_name}" if brand_name else ""}
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    st.markdown("---")
+
+    # Usage tips
+    with st.expander("📋 How to Use Your Funnel QR", expanded=True):
+        st.markdown(f"""
+        **Print it on:**
+        - 📦 Product packaging
+        - 📄 Flyers and brochures  
+        - 🪧 Posters and banners
+        - 💳 Business cards
+        - 🧾 Receipts and invoices
+        - 📱 Social media posts
+
+        **Pro Tips:**
+        1. **Test it first** - Scan with your phone to verify the experience
+        2. **Track conversions** - Use UTM parameters in your landing URL
+        3. **A/B test** - Try different headlines and CTAs
+        4. **Update regularly** - Change offers to keep it fresh
+
+        **Your Funnel URL:**
+        ```
+        {funnel_url}
+        ```
+        """)
 
 
 def render() -> None:
@@ -231,14 +362,6 @@ def render() -> None:
         )
     
     with col2:
-        theme_options = {
-            "fireworks": "🎆 Fireworks (Excitement)",
-            "lights": "✨ Lights (Premium)",
-            "confetti": "🎉 Confetti (Celebration)",
-            "stars": "⭐ Stars (Aspirational)",
-            "champagne": "🥂 Champagne (Luxury)",
-        }
-        
         selected_theme_label = st.selectbox(
             "🎨 Visual Theme",
             options=list(theme_options.values()),
@@ -303,107 +426,4 @@ def render() -> None:
             "theme": selected_theme
         }
         
-        # Encode to URL
-        funnel_url = encode_funnel_to_url(funnel_data)
-        
-        st.success("✅ Marketing Funnel QR Generated!")
-        
-        # Display results
-        result_col1, result_col2 = st.columns([1, 1])
-        
-        with result_col1:
-            st.markdown("#### 📱 Your Funnel QR Code")
-            
-            # Get theme colors
-            theme_colors = THEME_COLORS.get(selected_theme, THEME_COLORS["fireworks"])
-            
-            # Generate QR
-            qr_img = generate_qr_code(
-                funnel_url,
-                theme=selected_theme,
-                visible_message=visible_message if visible_message else None,
-                module_color=theme_colors["module"],
-                position_ring_color=theme_colors["ring"]
-            )
-            
-            display_qr_with_protection(qr_img, caption="Scan to preview your funnel")
-            
-            # Download button
-            buf = io.BytesIO()
-            qr_img.save(buf, format='PNG')
-            filename = f"funnel_qr_{brand_name or 'marketing'}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.png"
-            
-            st.download_button(
-                label="⬇️ Download QR Code",
-                data=buf.getvalue(),
-                file_name=filename,
-                mime="image/png",
-                use_container_width=True,
-                on_click=log_download,
-                args=(filename,)
-            )
-        
-        with result_col2:
-            st.markdown("#### 👀 Preview: What Users See")
-            
-            # Mockup of the funnel experience
-            st.markdown(f"""
-            <div style="border: 3px solid #333; border-radius: 20px; padding: 15px; 
-                        background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
-                        color: white; max-width: 350px; margin: 0 auto;">
-                <div style="background: #000; border-radius: 10px; height: 150px; 
-                            display: flex; align-items: center; justify-content: center;
-                            margin-bottom: 15px; position: relative;">
-                    <span style="font-size: 3em;">🎬</span>
-                    <div style="position: absolute; bottom: 5px; right: 10px; 
-                                background: rgba(255,255,255,0.2); padding: 2px 8px; 
-                                border-radius: 3px; font-size: 0.8em;">
-                        {"Video Playing..." if video_url else "No video"}
-                    </div>
-                </div>
-                <div style="background: rgba(255,255,255,0.95); color: #333; 
-                            padding: 20px; border-radius: 15px; text-align: center;">
-                    <div style="font-size: 1.3em; font-weight: bold; margin-bottom: 10px;">
-                        {headline}
-                    </div>
-                    <div style="font-size: 0.95em; margin-bottom: 15px; line-height: 1.4;">
-                        {offer_text[:100]}{'...' if len(offer_text) > 100 else ''}
-                    </div>
-                    {"<div style='background: #ffd700; color: #333; padding: 5px 15px; border-radius: 5px; font-weight: bold; margin-bottom: 10px; display: inline-block;'>🏷️ " + promo_code + "</div>" if promo_code else ""}
-                    {"<div style='color: #e74c3c; font-size: 0.85em; margin-bottom: 10px;'>⏰ " + urgency_text + "</div>" if urgency_text else ""}
-                    <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
-                                color: white; padding: 12px 25px; border-radius: 25px; 
-                                font-weight: bold; cursor: pointer; display: inline-block;">
-                        {cta_text}
-                    </div>
-                </div>
-                <div style="text-align: center; margin-top: 10px; font-size: 0.8em; opacity: 0.7;">
-                    {f"from {brand_name}" if brand_name else ""}
-                </div>
-            </div>
-            """, unsafe_allow_html=True)
-        
-        st.markdown("---")
-        
-        # Usage tips
-        with st.expander("📋 How to Use Your Funnel QR", expanded=True):
-            st.markdown(f"""
-            **Print it on:**
-            - 📦 Product packaging
-            - 📄 Flyers and brochures  
-            - 🪧 Posters and banners
-            - 💳 Business cards
-            - 🧾 Receipts and invoices
-            - 📱 Social media posts
-            
-            **Pro Tips:**
-            1. **Test it first** - Scan with your phone to verify the experience
-            2. **Track conversions** - Use UTM parameters in your landing URL
-            3. **A/B test** - Try different headlines and CTAs
-            4. **Update regularly** - Change offers to keep it fresh
-            
-            **Your Funnel URL:**
-            ```
-            {funnel_url}
-            ```
-            """)
+        render_funnel_result(funnel_data, visible_message)

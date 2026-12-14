@@ -1,0 +1,66 @@
+"""
+Pure helpers for the guided Get Started flow.
+
+Every function takes the session-state mapping as ``state`` (any MutableMapping,
+so tests can pass a plain dict) and never imports streamlit.
+"""
+
+import re
+from typing import Any, List, Mapping, MutableMapping, Tuple
+
+GREETING_STEPS = ["theme", "background", "message", "generate"]
+
+_GUIDED_PREFIX = "guided_"
+_TAG_RE = re.compile(r"<[^>]+>")
+
+
+def start_path(state: MutableMapping[str, Any], path: str) -> None:
+    """Open a guided path at its first step."""
+    state["guided_path"] = path
+    state["guided_step"] = 0
+    state["guided_generated"] = False
+
+
+def get_step(state: Mapping[str, Any]) -> int:
+    """The current step index, 0 when none is stored."""
+    return int(state.get("guided_step", 0))
+
+
+def go_next(state: MutableMapping[str, Any], total: int) -> None:
+    """Move one step forward, never past the last step."""
+    state["guided_step"] = max(0, min(get_step(state) + 1, total - 1))
+    state["guided_generated"] = False
+
+
+def go_back(state: MutableMapping[str, Any]) -> None:
+    """Move one step back, never before the first step."""
+    state["guided_step"] = max(0, get_step(state) - 1)
+    state["guided_generated"] = False
+
+
+def reset_guided(state: MutableMapping[str, Any]) -> None:
+    """Delete every guided_ key, leaving all other keys alone."""
+    for key in list(state.keys()):
+        if isinstance(key, str) and key.startswith(_GUIDED_PREFIX):
+            del state[key]
+
+
+def progress_fraction(step: int, total: int) -> float:
+    """Fraction of the flow reached at ``step`` (0-based)."""
+    return (step + 1) / total
+
+
+def strip_html(text: str) -> Tuple[str, bool]:
+    """Remove <...> tags; return the clean text and whether anything changed."""
+    clean_text = _TAG_RE.sub("", text)
+    return clean_text, clean_text != text
+
+
+def missing_greeting_fields(fields: Mapping[str, Any]) -> List[str]:
+    """Names of the required greeting fields that are missing or blank, in order."""
+    missing = []
+    for name in ("from", "to", "message"):
+        value = fields.get(name)
+        if value is None or not str(value).strip():
+            missing.append(name)
+    return missing

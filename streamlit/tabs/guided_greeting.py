@@ -7,11 +7,14 @@ on every run, because Streamlit drops a widget's key when it isn't rendered.
 """
 
 import os
+from datetime import datetime
 
 import streamlit as st
 
 from config import THEME_ICONS
 from i18n import get_text as _
+from qr.display import display_greeting_letter
+from tabs.components import render_qr_generation_flow
 from utils.demo_data import get_seasonal_demo
 from utils.file_utils import get_available_gifs
 from utils.wizard import GREETING_STEPS, missing_greeting_fields, strip_html
@@ -139,8 +142,57 @@ def _render_message_step() -> None:
     )
 
 
+def _mark_generated() -> None:
+    st.session_state.guided_generated = True
+
+
 def _render_generate_step() -> None:
     st.subheader(_("guided.steps.generate.title"))
+
+    from_name = st.session_state.get("guided_g_from", "")
+    to_name = st.session_state.get("guided_g_to", "")
+    message = st.session_state.get("guided_g_message", "")
+    theme = st.session_state.get("guided_g_theme", "")
+    background = st.session_state.get("guided_g_background", "")
+    visible_message = st.session_state.get("guided_g_visible", "")
+
+    st.write(_(
+        "guided.generate.summary",
+        from_name=from_name,
+        to_name=to_name,
+        theme=theme,
+        background=background or _("guided.greeting.no_background"),
+    ))
+
+    if not st.session_state.get("guided_generated", False):
+        st.info(_("guided.generate.not_generated"))
+        st.button(
+            _("guided.generate.button"),
+            key="guided_generate_btn",
+            type="primary",
+            on_click=_mark_generated,
+        )
+        return
+
+    col1, col2 = st.columns(2)
+    with col1:
+        render_qr_generation_flow(
+            from_name=from_name,
+            to_name=to_name,
+            message=message,
+            theme=theme,
+            background=background,
+            visible_message=visible_message,
+        )
+    with col2:
+        display_greeting_letter({
+            "to": to_name,
+            "from": from_name,
+            "message": message,
+            "theme": theme,
+            "background": background,
+            "created": datetime.now().strftime("%Y-%m-%d"),
+        })
 
 
 _STEP_RENDERERS = {

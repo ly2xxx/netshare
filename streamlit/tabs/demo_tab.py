@@ -1,6 +1,6 @@
 """
-Interactive Demo Tab
-Allows users to create a sample greeting in <60 seconds without friction
+Get Started Tab (tab key "demo")
+Guides a visitor through creating a greeting one step at a time.
 """
 
 import streamlit as st
@@ -19,6 +19,17 @@ from utils.demo_data import (
 )
 from config import THEME_COLORS, THEME_ICONS
 from i18n import get_text as _
+from tabs import guided_greeting
+from utils.wizard import (
+    GREETING_STEPS,
+    get_step,
+    go_back,
+    go_next,
+    missing_greeting_fields,
+    progress_fraction,
+    reset_guided,
+    start_path,
+)
 
 # ============================================================================
 # State Management
@@ -313,42 +324,79 @@ def render_step_4_result():
 # Main Render Function
 # ============================================================================
 
-def render():
-    """Main demo tab render function"""
-    
-    # Initialize state
-    init_demo_state()
-    
-    # Header with demo notice
-    st.markdown(f"""
-    <div style="text-align: center; margin-bottom: 30px;">
-        <h1>{_('demo_tab.header')}</h1>
-        <p style="color: #666;">{_('demo_tab.subtitle')}</p>
-        <div style="background: linear-gradient(135deg, #ffd89b 0%, #19547b 100%); color: white; padding: 12px 20px; border-radius: 10px; margin: 15px auto; max-width: 600px; font-weight: 500;">
-            {_('demo_tab.info').replace('[**', '<strong><a href="?tab=create" style="color: white; text-decoration: underline;">').replace('**](?tab=create)', '</a></strong>')}
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
-    
-    # Render steps
-    if not st.session_state.demo_qr_generated:
-        # Step 1
-        with st.container():
-            render_step_1_theme()
-            st.divider()
-            
-        # Step 2
-        with st.container():
-            render_step_2_preview()
-            st.divider()
-            
-        # Step 3
-        with st.container():
-            render_step_3_generate()
-            
-    else:
-        # Result View
-        render_step_4_result()
+def render() -> None:
+    """Get Started tab: choose a path, then walk through it one step at a time."""
+
+    st.title(_("guided.header"))
+    st.caption(_("guided.subtitle"))
+
+    if st.session_state.get("guided_path") != "greeting":
+        st.subheader(_("guided.choose.title"))
+        col1, col2 = st.columns(2)
+        with col1:
+            st.button(
+                _("guided.choose.greeting"),
+                key="guided_choose_greeting_btn",
+                type="primary",
+                width='stretch',
+                on_click=start_path,
+                args=(st.session_state, "greeting"),
+            )
+        with col2:
+            st.button(
+                _("guided.choose.funnel"),
+                key="guided_choose_funnel_btn",
+                width='stretch',
+                disabled=True,
+            )
+            st.caption(_("guided.choose.funnel_soon"))
+        return
+
+    step = get_step(st.session_state)
+    total = len(GREETING_STEPS)
+    st.progress(progress_fraction(step, total))
+    st.caption(_("guided.progress", step=step + 1, total=total))
+
+    guided_greeting.render_step(step)
+
+    missing = []
+    if step == 2:
+        missing = missing_greeting_fields({
+            "from": st.session_state.get("guided_g_from", ""),
+            "to": st.session_state.get("guided_g_to", ""),
+            "message": st.session_state.get("guided_g_message", ""),
+        })
+
+    st.divider()
+    col_back, col_next, col_reset = st.columns(3)
+    with col_back:
+        if step > 0:
+            st.button(
+                _("guided.buttons.back"),
+                key="guided_back_btn",
+                width='stretch',
+                on_click=go_back,
+                args=(st.session_state,),
+            )
+    with col_next:
+        if step < total - 1:
+            st.button(
+                _("guided.buttons.next"),
+                key="guided_next_btn",
+                type="primary",
+                width='stretch',
+                disabled=bool(missing),
+                on_click=go_next,
+                args=(st.session_state, total),
+            )
+    with col_reset:
+        st.button(
+            _("guided.buttons.start_over"),
+            key="guided_start_over_btn",
+            width='stretch',
+            on_click=reset_guided,
+            args=(st.session_state,),
+        )
 
 
 # ============================================================================

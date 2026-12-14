@@ -32,3 +32,13 @@ Commands: `sdlc_stage.py verify --test-command "python -m pytest -q" --feature 0
 Deviations:
 - The Verify block's `-k "message"` doesn't select `test_missing_fields_warn_and_disable_next` (its name has no "message"); it passes in the full run above and will run in the whole-suite verification.
 - `test_message_widget_values_write_back` and `test_missing_fields_warn_and_disable_next` also check the preview text and that the warning goes away once fields are filled.
+
+## Phase 4: Generate step, downloadable QR, greeting letter and final Start over checks
+Status: passed. Files: `streamlit/tabs/guided_greeting.py`, `streamlit/tests/test_guided_greeting.py`.
+
+The generate step shows a summary and a Generate button (`guided_generate_btn`, an `on_click` that sets `guided_generated`); once generated it calls `render_qr_generation_flow` with the stored fields beside `display_greeting_letter`, so the visitor gets one downloadable QR. Tests cover the single download button, the exact arguments passed to both renderers, Start over keeping unrelated keys, and every `guided.*` key in both languages.
+
+Commands: `sdlc_stage.py verify --test-command "python -m pytest -q" --feature 001-guided-get-started-piece-1-get --phase 4 --full` → Result: PASSED, exit 0; whole suite (28 passed), and the Verify blocks of phases 1–4 all passed.
+
+Deviations:
+- `test_start_over_clears_only_guided_keys` checks each stored `guided_*` key by name: AppTest's session state can't be iterated.

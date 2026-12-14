@@ -212,3 +212,83 @@ def test_message_stored_value_survives_navigation():
     at.button(key="guided_next_btn").click().run(timeout=30)
     assert at.session_state["guided_step"] == 2
     assert at.text_input(key="guided_g_from_input").value == "Stored"
+
+
+# ---------------------------------------------------------------------------
+# Phase 4: generate step and Start over
+# ---------------------------------------------------------------------------
+
+def _open_generate_step():
+    at = _open_greeting()
+    for _ in range(3):
+        at.button(key="guided_next_btn").click().run(timeout=30)
+    assert at.session_state["guided_step"] == 3
+    return at
+
+
+ALL_GUIDED_KEYS = PHASE2_KEYS + [
+    "guided.greeting.from", "guided.greeting.to", "guided.greeting.message",
+    "guided.greeting.visible_label", "guided.greeting.html_removed",
+    "guided.generate.summary", "guided.generate.not_generated", "guided.generate.button",
+]
+
+
+def test_generate_step_summary_button_and_one_download():
+    at = _open_generate_step()
+    assert not at.exception
+    assert at.session_state["guided_generated"] is False
+    assert len(at.get("download_button")) == 0
+    assert any("Theme" in m.value for m in at.markdown)
+    assert "guided_generate_btn" in _keys(at)
+
+    at.button(key="guided_generate_btn").click().run(timeout=30)
+    assert not at.exception
+    assert at.session_state["guided_generated"] is True
+    assert len(at.get("download_button")) == 1
+
+
+def test_generate_calls_qr_flow_and_letter_with_stored_fields():
+    from datetime import datetime
+    from unittest.mock import patch
+
+    at = _open_generate_step()
+    with patch("tabs.guided_greeting.render_qr_generation_flow") as qr_flow, \
+            patch("tabs.guided_greeting.display_greeting_letter") as letter:
+        at.button(key="guided_generate_btn").click().run(timeout=30)
+    assert not at.exception
+
+    state = at.session_state
+    kwargs = qr_flow.call_args.kwargs
+    assert kwargs["from_name"] == state["guided_g_from"]
+    assert kwargs["to_name"] == state["guided_g_to"]
+    assert kwargs["message"] == state["guided_g_message"]
+    assert kwargs["theme"] == state["guided_g_theme"]
+    assert kwargs["background"] == state["guided_g_background"]
+    assert kwargs["visible_message"] == state["guided_g_visible"]
+
+    greeting = letter.call_args.args[0]
+    assert set(greeting) == {"to", "from", "message", "theme", "background", "created"}
+    assert greeting["to"] == state["guided_g_to"] and greeting["from"] == state["guided_g_from"]
+    assert greeting["created"] == datetime.now().strftime("%Y-%m-%d")
+
+
+def test_start_over_clears_only_guided_keys():
+    at = _open_greeting()
+    at.session_state["unrelated_key"] = "keep"
+    at.button(key="guided_start_over_btn").click().run(timeout=30)
+    assert not at.exception
+    assert at.session_state["unrelated_key"] == "keep"
+    stored_keys = ["guided_path", "guided_step", "guided_generated", "guided_g_theme",
+                   "guided_g_background", "guided_g_from", "guided_g_to",
+                   "guided_g_message", "guided_g_visible"]
+    assert [k for k in stored_keys if k in at.session_state] == []
+    assert "guided_choose_greeting_btn" in _keys(at)
+
+
+def test_translations_cover_all_guided_keys():
+    translations = _load_translations()
+    assert set(translations["en"]) == set(translations["zh"])
+    named = ["guided.header", "guided.subtitle", "guided.progress", "guided.missing_fields",
+             "guided.choose.funnel_soon", "guided.greeting.no_background"]
+    for key in ALL_GUIDED_KEYS + named:
+        assert key in translations["en"] and key in translations["zh"], key

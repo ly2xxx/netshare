@@ -19,12 +19,14 @@ from utils.demo_data import (
 )
 from config import THEME_COLORS, THEME_ICONS
 from i18n import get_text as _
-from tabs import guided_greeting
+from tabs import guided_funnel, guided_greeting
 from utils.wizard import (
+    FUNNEL_STEPS,
     GREETING_STEPS,
     get_step,
     go_back,
     go_next,
+    missing_funnel_fields,
     missing_greeting_fields,
     progress_fraction,
     reset_guided,
@@ -324,13 +326,67 @@ def render_step_4_result():
 # Main Render Function
 # ============================================================================
 
+def _render_funnel_path() -> None:
+    """The guided marketing funnel: one step at a time with Back / Next / Start over."""
+    steps = FUNNEL_STEPS
+    step = get_step(st.session_state)
+    st.progress(progress_fraction(step, len(steps)))
+    st.caption(_("guided.progress", step=step + 1, total=len(steps)))
+
+    guided_funnel.render_step(step)
+
+    fields = {
+        "landing_url": st.session_state.get("guided_f_landing_url", ""),
+        "headline": st.session_state.get("guided_f_headline", ""),
+        "offer_text": st.session_state.get("guided_f_offer_text", ""),
+        "cta_text": st.session_state.get("guided_f_cta_text", ""),
+    }
+    missing_funnel = [
+        name for name in missing_funnel_fields(fields)
+        if (step == 0 and name == "landing_url") or (step == 1 and name != "landing_url")
+    ]
+    if missing_funnel:
+        st.warning(_("guided.missing_fields", fields=", ".join(missing_funnel)))
+
+    st.divider()
+    col_back, col_next, col_reset = st.columns(3)
+    with col_back:
+        if step > 0:
+            st.button(
+                _("guided.buttons.back"),
+                key="guided_back_btn",
+                width='stretch',
+                on_click=go_back,
+                args=(st.session_state,),
+            )
+    with col_next:
+        if step < len(steps) - 1:
+            st.button(
+                _("guided.buttons.next"),
+                key="guided_next_btn",
+                type="primary",
+                width='stretch',
+                disabled=bool(missing_funnel),
+                on_click=go_next,
+                args=(st.session_state, len(steps)),
+            )
+    with col_reset:
+        st.button(
+            _("guided.buttons.start_over"),
+            key="guided_start_over_btn",
+            width='stretch',
+            on_click=reset_guided,
+            args=(st.session_state,),
+        )
+
+
 def render() -> None:
     """Get Started tab: choose a path, then walk through it one step at a time."""
 
     st.title(_("guided.header"))
     st.caption(_("guided.subtitle"))
 
-    if st.session_state.get("guided_path") != "greeting":
+    if st.session_state.get("guided_path") not in ("greeting", "funnel"):
         st.subheader(_("guided.choose.title"))
         col1, col2 = st.columns(2)
         with col1:
@@ -347,9 +403,13 @@ def render() -> None:
                 _("guided.choose.funnel"),
                 key="guided_choose_funnel_btn",
                 width='stretch',
-                disabled=True,
+                on_click=start_path,
+                args=(st.session_state, "funnel"),
             )
-            st.caption(_("guided.choose.funnel_soon"))
+        return
+
+    if st.session_state.get("guided_path") == "funnel":
+        _render_funnel_path()
         return
 
     step = get_step(st.session_state)

@@ -52,13 +52,15 @@ def test_get_started_labels_and_tab_key():
         assert 'tab_keys = ["demo", "create", "scan", "examples"]' in f.read()
 
 
-def test_chooser_shows_guided_greeting_and_disabled_funnel():
+def test_chooser_shows_guided_greeting_and_enabled_funnel():
     at = _run()
     assert not at.exception
     assert at.title[0].value == "🚀 Get Started"
     assert at.button(key="guided_choose_greeting_btn").disabled is False
-    assert at.button(key="guided_choose_funnel_btn").disabled is True
-    assert any("Coming soon" in c.value for c in at.caption)
+    assert "guided_choose_funnel_btn" in _keys(at)
+    assert at.button(key="guided_choose_funnel_btn").disabled is False
+    soon = _load_translations()["en"]["guided.choose.funnel_soon"]
+    assert not any(c.value == soon for c in at.caption)
 
 
 def test_choosing_greeting_opens_theme_step_with_progress():
@@ -292,3 +294,63 @@ def test_translations_cover_all_guided_keys():
              "guided.choose.funnel_soon", "guided.greeting.no_background"]
     for key in ALL_GUIDED_KEYS + named:
         assert key in translations["en"] and key in translations["zh"], key
+
+
+# ---------------------------------------------------------------------------
+# Piece 2, phase 3: greeting review fixes
+# ---------------------------------------------------------------------------
+
+def _html_removed_text():
+    return _load_translations()["en"]["guided.greeting.html_removed"]
+
+
+def test_preview_escapes_from_and_to_names():
+    at = _open_message_step()
+    at.text_input(key="guided_g_from_input").input("<i>X</i>")
+    at.text_input(key="guided_g_to_input").input("<b>Y</b>")
+    at.run(timeout=30)
+    assert not at.exception
+    preview = _preview_text(at)
+    assert "&lt;i&gt;X&lt;/i&gt;" in preview and "&lt;b&gt;Y&lt;/b&gt;" in preview
+    assert "<i>X</i>" not in preview and "<b>Y</b>" not in preview
+
+
+def test_message_html_is_stripped_once_in_widget_and_warning():
+    at = _open_message_step()
+    at.text_area(key="guided_g_message_input").input("<b>Hello</b> world").run(timeout=30)
+    assert not at.exception
+    assert at.text_area(key="guided_g_message_input").value == "Hello world"
+    assert at.session_state["guided_g_message"] == "Hello world"
+    assert [w.value for w in at.warning].count(_html_removed_text()) == 1
+
+    at.run(timeout=30)
+    assert not at.exception
+    assert _html_removed_text() not in [w.value for w in at.warning]
+    assert at.text_area(key="guided_g_message_input").value == "Hello world"
+
+
+def test_message_without_html_does_not_warn():
+    at = _open_message_step()
+    at.text_area(key="guided_g_message_input").input("plain text").run(timeout=30)
+    assert not at.exception
+    assert at.session_state["guided_g_message"] == "plain text"
+    assert _html_removed_text() not in [w.value for w in at.warning]
+
+
+def test_theme_help_uses_translated_theme_text(monkeypatch):
+    import tabs.guided_greeting as guided_greeting
+
+    real = guided_greeting._
+    seen = []
+
+    def recording(key, **kwargs):
+        if key == "guided.greeting.theme_help":
+            seen.append(kwargs.get("theme"))
+        return real(key, **kwargs)
+
+    monkeypatch.setattr(guided_greeting, "_", recording)
+    at = _open_greeting()
+    assert not at.exception
+    assert "Fireworks" in seen and "Lights" in seen
+    help_text = _load_translations()["en"]["guided.greeting.theme_help"].format(theme="Fireworks")
+    assert at.button(key="guided_theme_fireworks").help == help_text

@@ -126,6 +126,10 @@ Read from the code on 2026-12-15 (`main` at `863b870`). Use these exactly.
   `get_all_available_backgrounds()[0]`. Tests: `streamlit/tests/test_link_safety.py`
   (helpers `_run(app, **query_params)` and `_srcdoc(at)`; AppTest app functions
   import inside their body). Whole suite: 87 passed.
+- **Piece 3** (#43): `upload_file` returns 403 `{"success": false, "message": "File
+  type not allowed"}` for names `is_allowed_file` rejects, before writing.
+  `qr/display.py` has `QR_CODE_JS_URL` and `QR_CODE_JS_SRI`; the animated QR's script
+  tag carries `integrity` and `crossorigin="anonymous"`. Whole suite: 91 passed.
 
 ## Piece 1: Lock down NetShare's folder management and paths
 

@@ -40,3 +40,22 @@ Commands:
 - `sdlc_stage.py verify ... --phase 3`: **PASSED** (exit 0); Verify block: 3 passed. Whole suite: 151 passed.
 
 Deviations: the AppTest uses a 30-second timeout instead of 5, like the other AppTests, so a slow CI runner doesn't fail it.
+
+## Phase 4: Guided Background Fallback and Private Caption
+
+Status: passed. Files changed: `streamlit/tabs/guided_greeting.py`, `streamlit/translations.json`, `streamlit/tests/test_guided_background_fallback.py` (new).
+
+Send checks a stored http(s) background with `components.check_background_url`. When the check rejects it, Send builds the code and the letter with no background and warns: "That background link could not be used, so your card will be sent without a background." The stored value is left as it is. On Look, a private background (in `keep/` but not one of the public gifs) still shows "No background" in the selectbox, but a caption now names it ("Using your saved private background: <name>"). It stays stored until another option is picked, through the existing `on_change`.
+
+Commands:
+- `sdlc_stage.py verify ... --phase 4 --full`: **PASSED** (exit 0); the whole suite (156 passed) and every phase's Verify block passed.
+- Manual run of the app (Streamlit 1.68.0, Playwright, 1280×900 and 390×844):
+  - `?tab=view&f=Sarah&t=Mike&m=…&th=fireworks` shows exactly one `qg-card`: 576 px wide on the desktop (36rem) and 358 px on the phone. It has the fireworks emblem, "Dear Mike,", the message, "— Sarah" and a quiet "Write your own card".
+  - `?tab=scan` has the plain "📱 Scan Greeting QR Code" title.
+  - The Send step's letter uses "Atkinson Hyperlegible Next" with the airmail-stripe `border-image`.
+
+Deviations:
+- The plan builds the Look options as "No background", "Use a video link", then the gifs. The existing order (the gifs before the video option), which the frozen `test_guided_greeting.py` checks, is kept.
+- `_is_private_background` also excludes names that are public gifs, because `keep/` and `gif/` share files (`Christmas-Animation1.gif` and `letter-background-design-01.jpg` are in both). So the private-background test uses `letter-background-design-02.jpg`, which is only in `keep/`. `test_public_gif_is_not_called_private` covers the shared case.
+- The letter beside the stamp also gets the cleaned background, so it doesn't try to show the rejected link either.
+- Seen, not changed: the Examples and Marketing Funnel tabs still use the `main-header` block. Piece 4 only names the Scan tab.

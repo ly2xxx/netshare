@@ -17,7 +17,7 @@ from qr.display import display_greeting_letter
 from tabs import components
 from utils.demo_data import get_seasonal_demo
 from utils.download_tracker import log_download
-from utils.file_utils import get_available_gifs
+from utils.file_utils import get_available_backgrounds, get_available_gifs
 from utils.stationery import card_html, stamp_html
 from utils.wizard import GREETING_STEPS, is_http_url, strip_html
 
@@ -91,6 +91,16 @@ def _on_background_select_change() -> None:
     st.session_state.guided_g_background = "" if chosen == _background_none_label() else chosen
 
 
+def _is_private_background(value: str) -> bool:
+    """A background from the private keep/ folder that is not also a public gif."""
+    return bool(value) and value in get_available_backgrounds() and value not in get_available_gifs()
+
+
+def _background_link_rejected(value: str) -> bool:
+    """An http(s) background that check_background_url refuses."""
+    return is_http_url(value) and components.check_background_url(value)[0] == "invalid"
+
+
 def _render_background_step() -> None:
     """Look: the background choice and its preview, with the card beside them."""
     st.subheader(_("guided.steps.background.title"))
@@ -113,6 +123,9 @@ def _render_background_step() -> None:
             key="guided_g_background_select",
             on_change=_on_background_select_change,
         )
+        if _is_private_background(stored):
+            # Shown as "No background" above, but the card keeps it until another is picked
+            st.caption(f'{_("guided.background.private_named")} {stored}')
         if chosen == video_label:
             url = st.text_input(
                 _("guided.flow.video_url"),
@@ -200,8 +213,14 @@ def _render_generate_step() -> None:
     to_name = st.session_state.get("guided_g_to", "")
     message = st.session_state.get("guided_g_message", "")
     theme = st.session_state.get("guided_g_theme", "general")
-    background = st.session_state.get("guided_g_background", "")
+    stored_background = st.session_state.get("guided_g_background", "")
     visible_message = st.session_state.get("guided_g_visible", "")
+    # A link that fails the check (for example one that came in a shared URL)
+    # is left out rather than built into the card
+    rejected = _background_link_rejected(stored_background)
+    background = "" if rejected else stored_background
+    if rejected:
+        st.warning(_("guided.background.invalid_link_ignored"))
 
     st.checkbox(_("guided.flow.all_sides"), key="guided_g_all_sides_input")
     url, png_bytes, _stats = components.build_greeting_qr(

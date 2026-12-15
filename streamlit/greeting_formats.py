@@ -63,6 +63,18 @@ def encode_greeting_to_url(greeting: Dict, base_url: str = GREETING_APP_URL) -> 
     background = greeting.get("background", "")
     if background:
         params["bg"] = background
+
+    # Message position on a background letter: written only when not the default
+    text_y = greeting.get("text_y")
+    if isinstance(text_y, int) and not isinstance(text_y, bool):
+        text_y = max(0, min(100, text_y))
+        if text_y != 0:
+            params["wy"] = str(text_y)
+    text_align = greeting.get("text_align")
+    if text_align == "left":
+        params["wa"] = "l"
+    elif text_align == "right":
+        params["wa"] = "r"
     
     query = urlencode(params, safe='')
     
@@ -70,6 +82,19 @@ def encode_greeting_to_url(greeting: Dict, base_url: str = GREETING_APP_URL) -> 
     full_url = f"{base_url}?{query}&{msg_param}"
     
     return full_url
+
+
+_ALIGN_PARAMS = {"l": "left", "c": "center", "r": "right"}
+
+
+def _message_position_param(query_params: Dict, key: str) -> str:
+    """One query value as text: "" when missing or empty, the first of a list."""
+    value = query_params.get(key)
+    if isinstance(value, (list, tuple)):
+        value = value[0] if value else None
+    if value is None or value == "":
+        return ""
+    return str(value)
 
 
 def decode_greeting_from_url(query_params: Dict) -> Optional[Dict]:
@@ -127,6 +152,15 @@ def decode_greeting_from_url(query_params: Dict) -> Optional[Dict]:
         }
         if background:
             greeting["background"] = background
+        # Same rules as qr.display.letter_position; defaults leave the keys out
+        wy = _message_position_param(query_params, "wy")
+        if wy and wy.isdigit():
+            text_y = max(0, min(100, int(wy)))
+            if text_y != 0:
+                greeting["text_y"] = text_y
+        text_align = _ALIGN_PARAMS.get(_message_position_param(query_params, "wa"))
+        if text_align in ("left", "right"):
+            greeting["text_align"] = text_align
         return greeting
     except Exception:
         return None
@@ -137,7 +171,9 @@ def create_holiday_greeting(
     to_name: str,
     message: str,
     theme: str = "general",
-    background: str = ""
+    background: str = "",
+    text_y: int = 0,
+    text_align: str = "center",
 ) -> Dict:
     """
     Create a structured holiday greeting payload
@@ -160,6 +196,10 @@ def create_holiday_greeting(
     }
     if background:
         greeting["background"] = background
+    if text_y != 0:
+        greeting["text_y"] = text_y
+    if text_align != "center":
+        greeting["text_align"] = text_align
     return greeting
 
 

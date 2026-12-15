@@ -107,6 +107,18 @@ Read from the code on 2026-12-15 (`main` at `863b870`). Use these exactly.
 
 ## Done
 
+- **Piece 1** (#32): `netshare/app.py` has `is_host_request()` and the `host_only`
+  decorator (403 JSON `{"success": false, "message": "Folder management is only
+  allowed from the host computer"}`), under `@rate_limit` on `api_browse_filesystem`,
+  `api_add_folder` and `api_remove_folder`. `is_safe_path` compares real paths with
+  `os.path.commonpath`. `index()` passes `can_manage`; `index.html` hides the
+  management block, its CSS, Remove buttons, the folder dialog and full paths
+  without it. `pytest.ini` has `testpaths = streamlit/tests tests`.
+- `tests/test_netshare_security.py` holds the fixture `netshare_env(monkeypatch,
+  tmp_path)`, which yields `(client, share, share2, tmp_path)` with
+  `config.shared_folders = [str(share)]`, `share/ok.txt` and `share2/secret.txt`.
+  Add NetShare tests there and use it. Whole suite: 67 passed.
+
 ## Piece 1: Lock down NetShare's folder management and paths
 
 Only the host computer can see its filesystem and change what is shared, and nobody

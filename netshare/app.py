@@ -119,6 +119,33 @@ def is_safe_path(base_path, target_path):
     return True
 
 
+def is_host_request() -> bool:
+    """True when the request comes from the host computer itself.
+
+    The host is loopback, or this machine's LAN address: the browser that
+    start_server opens uses the LAN address.
+    """
+    remote_addr = request.remote_addr
+    if not remote_addr:
+        return False
+    return remote_addr in ("127.0.0.1", "::1", "::ffff:127.0.0.1", get_local_ip())
+
+
+def host_only(f):
+    """Allow the decorated view only for requests from the host computer"""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if not is_host_request():
+            app.logger.warning("Blocked folder management request from non-host address: %s", request.remote_addr)
+            return jsonify({
+                "success": False,
+                "message": "Folder management is only allowed from the host computer"
+            }), 403
+        return f(*args, **kwargs)
+
+    return decorated_function
+
+
 def is_allowed_file(filename):
     """Check if file extension is allowed"""
     ext = os.path.splitext(filename)[1].lower()
@@ -406,7 +433,8 @@ def index():
     
     return render_template('index.html', 
                          folders=folders,
-                         server_url=f"http://{get_local_ip()}:{config.server_port}")
+                         server_url=f"http://{get_local_ip()}:{config.server_port}",
+                         can_manage=is_host_request())
 
 
 @app.route('/browse/<int:folder_index>')
@@ -666,6 +694,7 @@ def get_qr_code():
 
 @app.route('/api/browse-filesystem')
 @rate_limit
+@host_only
 def api_browse_filesystem():
     """Browse server filesystem for folder selection"""
     try:
@@ -709,6 +738,7 @@ def api_browse_filesystem():
 
 @app.route('/api/folders', methods=['POST'])
 @rate_limit
+@host_only
 def api_add_folder():
     """Add a new shared folder"""
     try:
@@ -759,6 +789,7 @@ def api_add_folder():
 
 @app.route('/api/folders/<int:folder_index>', methods=['DELETE'])
 @rate_limit
+@host_only
 def api_remove_folder(folder_index):
     """Remove a shared folder by index"""
     try:

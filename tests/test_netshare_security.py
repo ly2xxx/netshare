@@ -1,6 +1,7 @@
 """Security tests for the NetShare Flask app (netshare/app.py)."""
 import logging
 import os
+from types import SimpleNamespace
 
 import pytest
 
@@ -79,3 +80,80 @@ def test_browse_symlink_escape_returns_403(netshare_env):
         pytest.skip("symlink not supported")
     response = client.get("/browse/0/out/secret.txt", environ_base={"REMOTE_ADDR": "192.168.1.50"})
     assert response.status_code == 403
+
+
+DENIED = {"success": False, "message": "Folder management is only allowed from the host computer"}
+
+
+@pytest.mark.parametrize("remote_addr", ["127.0.0.1", "::1", "::ffff:127.0.0.1", "192.168.1.10"])
+def test_is_host_request_true_for_loopback_and_local_ip(netshare_env, remote_addr):
+    with netshare_app.app.test_request_context(environ_base={"REMOTE_ADDR": remote_addr}):
+        assert netshare_app.is_host_request() is True
+
+
+@pytest.mark.parametrize("remote_addr", ["192.168.1.50", "", None])
+def test_is_host_request_false_for_other_missing_empty(netshare_env, monkeypatch, remote_addr):
+    monkeypatch.setattr(netshare_app, "request", SimpleNamespace(remote_addr=remote_addr))
+    assert netshare_app.is_host_request() is False
+
+
+def test_host_only_decorator_allows_host_and_denies_non_host(netshare_env, caplog):
+    def view():
+        return "normal"
+
+    wrapped = netshare_app.host_only(view)
+    with netshare_app.app.test_request_context(environ_base={"REMOTE_ADDR": "127.0.0.1"}):
+        assert wrapped() == "normal"
+    with caplog.at_level(logging.WARNING, logger=netshare_app.app.logger.name):
+        with netshare_app.app.test_request_context(environ_base={"REMOTE_ADDR": "192.168.1.50"}):
+            response, status = wrapped()
+            assert status == 403
+            assert response.get_json() == DENIED
+    assert "192.168.1.50" in caplog.text
+
+
+def test_non_host_management_routes_return_403_and_leave_folders(netshare_env, caplog):
+    client, share, _, tmp_path = netshare_env
+    (tmp_path / "new").mkdir()
+    lan = {"REMOTE_ADDR": "192.168.1.50"}
+    requests = [
+        lambda: client.get("/api/browse-filesystem", query_string={"path": str(tmp_path)}, environ_base=lan),
+        lambda: client.post("/api/folders", json={"path": str(tmp_path / "new")}, environ_base=lan),
+        lambda: client.delete("/api/folders/0", environ_base=lan),
+    ]
+    for send in requests:
+        caplog.clear()
+        with caplog.at_level(logging.WARNING, logger=netshare_app.app.logger.name):
+            response = send()
+        assert response.status_code == 403
+        assert response.get_json() == DENIED
+        assert "192.168.1.50" in caplog.text
+        assert netshare_app.config.shared_folders == [str(share)]
+
+
+def test_non_host_index_hides_management_and_full_paths(netshare_env):
+    client, share, _, tmp_path = netshare_env
+    response = client.get("/", environ_base={"REMOTE_ADDR": "192.168.1.50"})
+    assert response.status_code == 200
+    assert share.name.encode() in response.data
+    assert b"folder-management" not in response.data
+    assert str(tmp_path).encode() not in response.data
+
+
+@pytest.mark.parametrize("remote_addr", ["127.0.0.1", "192.168.1.10"])
+def test_host_can_browse_and_add_folder(netshare_env, remote_addr):
+    client, _, _, tmp_path = netshare_env
+    (tmp_path / "new").mkdir()
+    host = {"REMOTE_ADDR": remote_addr}
+    response = client.get("/api/browse-filesystem", query_string={"path": str(tmp_path)}, environ_base=host)
+    assert response.status_code == 200
+    response = client.post("/api/folders", json={"path": str(tmp_path / "new")}, environ_base=host)
+    assert response.status_code == 200
+
+
+@pytest.mark.parametrize("remote_addr", ["127.0.0.1", "192.168.1.10"])
+def test_host_index_contains_management_controls(netshare_env, remote_addr):
+    client, _, _, _ = netshare_env
+    response = client.get("/", environ_base={"REMOTE_ADDR": remote_addr})
+    assert response.status_code == 200
+    assert b"folder-management" in response.data

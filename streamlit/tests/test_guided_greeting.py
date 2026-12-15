@@ -48,8 +48,8 @@ def test_get_started_labels_and_tab_key():
     translations = _load_translations()
     assert translations["en"]["app.tabs.demo"] == "🚀 Get Started"
     assert translations["zh"]["app.tabs.demo"] == "🚀 开始使用"
-    with open(os.path.join(APP_DIR, "app.py"), encoding="utf-8") as f:
-        assert 'tab_keys = ["demo", "create", "scan", "examples"]' in f.read()
+    from utils.navigation import visible_tabs
+    assert visible_tabs(False) == ["demo", "create", "scan", "examples", "funnel", "about"]
 
 
 def test_chooser_shows_guided_greeting_and_enabled_funnel():

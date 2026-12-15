@@ -13,3 +13,15 @@ Commands and results:
 Deviations:
 - The plan writes the containment check as `try: return commonpath(...) == base_real`. Returning there would skip the depth check the plan also says to keep, so the code returns False when the paths differ and then runs the existing depth check. Behaviour is the plan's (spec behaviours 11-14 all tested).
 - `netshare_env` sets `config.shared_folders` with `monkeypatch.setattr` so it is restored after each test.
+
+## Phase 2: Host-only management and hidden management UI
+
+Status: done. Files changed: `netshare/app.py`, `netshare/templates/index.html`, `tests/test_netshare_security.py`.
+
+`is_host_request()` accepts `127.0.0.1`, `::1`, `::ffff:127.0.0.1` and `get_local_ip()`. `host_only` logs a warning with the address and returns the 403 JSON for anyone else, and sits under `@rate_limit` on the filesystem-browse, add-folder and remove-folder routes. `index()` passes `can_manage`, and `index.html` shows the management block, Remove buttons, folder browser dialog and full paths only when it is true. The tests listed in the Definition of done were added (21 tests in the file now).
+
+Commands and results:
+- `python3 ../.github/actions/sdlc-stage/sdlc_stage.py verify --test-command 'python -m pytest -q' --feature 003-security-hardening-piece-1-netshare-fold --phase 2`: exit 0, Result PASSED; Verify `python -m pytest tests/test_netshare_security.py -v`: 21 passed.
+
+Deviations:
+- `index.html` also has `.folder-management` CSS rules (the main rule, its `h3` rule, and the narrow-screen rule). They are wrapped in `{% if can_manage %}` too, because the planned test asserts that `folder-management` does not appear anywhere in a visitor's page. These rules style only the hidden block, so visitors see no difference.

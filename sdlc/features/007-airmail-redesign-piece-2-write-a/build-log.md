@@ -25,3 +25,18 @@ Deviations:
 - `go_back`, `go_next` and `reset_guided` take the session state, so the buttons pass `args=(st.session_state,)` (and `total` for Next), as the old code did.
 - `_can_go_next` uses `missing_greeting_fields`, so a field of spaces counts as blank. The Words step keeps its "Please fill in" warning, which `test_missing_fields_warn_and_disable_next` asserts.
 - Start over clears every `guided_` key, and the tab then reopens the card at step 0. The Start over tests in both files now assert that instead of a chooser or an empty `guided_path`.
+
+## Phase 3: Occasion Tiles, Look Preview, Words Form and Counter
+
+Status: passed. Files changed: `streamlit/tabs/guided_greeting.py`, `streamlit/tests/test_guided_greeting.py`.
+
+Occasion shows one tile per theme (not "general"), five to a row in `st.columns(5)`. The tiles use the translated theme name, and the chosen tile is primary. Look puts the background selectbox and its preview in the left column and the card (`card_html`) in the right. Words puts From, To, the message with the counter "{count} of 300 characters. ...", and the QR label on the left, with the card on the right. `_render_greeting_card_preview` is now `card_html`, so the inline gradient style, the inline colours and the quotes around the message are gone. Stored keys, `_init_fields`, `_set_theme`, `_strip_message_html` and `_mark_generated` are unchanged.
+
+Commands:
+- `sdlc_stage.py verify ... --phase 3`: **PASSED** (exit 0); Verify block: 22 passed. Whole suite: 117 passed.
+
+Deviations:
+- The tile label is `_("components.themes.<t>")` alone, not `f"{emoji} {name}"`, because the translated names already start with the emoji ("❄️ Snowflake"), and the plan's label would have shown it twice. The test checks that the label contains both the emoji and the translated name.
+- The tiles keep their existing `help` text (`guided.greeting.theme_help`), which `test_theme_help_uses_translated_theme_text` checks.
+- Words no longer shows its own "Please fill in" warning, because phase 2's `demo_tab.render()` already shows it above the navigation, and keeping both showed it twice. `missing_greeting_fields` is no longer imported here.
+- Phase 2 added the `guided.flow.counter` translation (see there).

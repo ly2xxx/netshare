@@ -110,19 +110,31 @@ def test_funnel_entry_and_return_preserve_guided_keys():
 
 
 def test_theme_buttons_exclude_general_and_selected_is_primary():
+    import inspect
+    from tabs import guided_greeting
+
     at = _open_greeting()
+    translations = _load_translations()["en"]
     theme_keys = {k for k in _keys(at) if k and k.startswith("guided_theme_")}
     expected = {f"guided_theme_{t}" for t in THEME_ICONS if t != "general"}
     assert theme_keys == expected
+    assert "guided_theme_general" not in theme_keys
+    for theme, emoji in THEME_ICONS.items():
+        if theme == "general":
+            continue
+        name_key = "components.themes.burn" if theme == "burn_after_read" else f"components.themes.{theme}"
+        label = at.button(key=f"guided_theme_{theme}").label
+        assert emoji in label and translations[name_key] in label, theme
 
     selected = get_seasonal_demo().theme
     assert at.button(key=f"guided_theme_{selected}").proto.type == "primary"
-    other = next(k for k in expected if k != f"guided_theme_{selected}")
+    other = next(k for k in sorted(expected) if k != f"guided_theme_{selected}")
     assert at.button(key=other).proto.type == "secondary"
 
     at.button(key=other).click().run(timeout=30)
     assert at.session_state["guided_g_theme"] == other[len("guided_theme_"):]
     assert at.button(key=other).proto.type == "primary"
+    assert "st.columns(5)" in inspect.getsource(guided_greeting._render_theme_step)
 
 
 def test_background_options_and_preview():
@@ -136,6 +148,11 @@ def test_background_options_and_preview():
     box.select("No background").run(timeout=30)
     assert at.session_state["guided_g_background"] == ""
     assert len(at.get("image")) == 0
+
+    preview = _preview_text(at)
+    assert 'class="qg-card"' in preview
+    demo = get_seasonal_demo()
+    assert demo.from_name in preview and demo.to_name in preview and demo.message in preview
 
     if gifs:
         at.selectbox(key="guided_g_background_select").select(gifs[0]).run(timeout=30)
@@ -183,6 +200,9 @@ def _preview_text(at):
     return "\n".join(m.value for m in at.markdown)
 
 
+COUNTER = "{count} of 300 characters. Shorter messages make a code that is easier to scan."
+
+
 def test_message_step_widgets_and_live_preview():
     at = _open_message_step()
     assert not at.exception
@@ -191,7 +211,17 @@ def test_message_step_widgets_and_live_preview():
     assert at.text_input(key="guided_g_to_input").value == demo.to_name
     assert at.text_area(key="guided_g_message_input").value == demo.message
     assert at.text_input(key="guided_g_visible_input").value == ""
-    assert demo.message in _preview_text(at)
+    assert 'class="qg-card"' in _preview_text(at)
+
+    at.text_area(key="guided_g_message_input").input("Hello world").run(timeout=30)
+    assert not at.exception
+    preview = _preview_text(at)
+    assert '<div class="msg">Hello world</div>' in preview
+    assert '"Hello world"' not in preview
+    assert COUNTER.format(count=11) in [c.value for c in at.caption]
+
+    at.text_area(key="guided_g_message_input").input("").run(timeout=30)
+    assert COUNTER.format(count=0) in [c.value for c in at.caption]
 
 
 def test_message_widget_values_write_back():
@@ -217,7 +247,7 @@ def test_message_html_is_stripped_with_warning():
     assert at.session_state["guided_g_message"] == "Hello world"
     assert any("HTML tags" in w.value for w in at.warning)
     preview = _preview_text(at)
-    assert '"Hello world"' in preview
+    assert '<div class="msg">Hello world</div>' in preview
     assert "<b>Hello</b>" not in preview
 
 

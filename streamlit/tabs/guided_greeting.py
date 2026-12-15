@@ -6,7 +6,6 @@ Each field is stored in its own guided_g_* session key. Widgets use the key
 on every run, because Streamlit drops a widget's key when it isn't rendered.
 """
 
-import html
 import os
 from datetime import datetime
 
@@ -18,7 +17,8 @@ from qr.display import display_greeting_letter
 from tabs.components import render_qr_generation_flow
 from utils.demo_data import get_seasonal_demo
 from utils.file_utils import get_available_gifs
-from utils.wizard import GREETING_STEPS, missing_greeting_fields, strip_html
+from utils.stationery import card_html
+from utils.wizard import GREETING_STEPS, strip_html
 
 APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -38,58 +38,68 @@ def _set_theme(theme: str) -> None:
     st.session_state.guided_g_theme = theme
 
 
+def _theme_name_key(theme: str) -> str:
+    """Translation key of a theme's display name (emoji included)."""
+    return "components.themes.burn" if theme == "burn_after_read" else f"components.themes.{theme}"
+
+
 def _render_theme_step() -> None:
+    """Occasion: one tile per theme, five to a row; the chosen one is primary."""
     st.subheader(_("guided.steps.theme.title"))
-    themes = [t for t in THEME_ICONS if t != "general"]
-    cols = st.columns(8)
-    for idx, theme in enumerate(themes):
-        with cols[idx % 8]:
-            st.button(
-                THEME_ICONS.get(theme) or theme,
-                key=f"guided_theme_{theme}",
-                help=_("guided.greeting.theme_help", theme=theme.replace("_", " ").title()),
-                width='stretch',
-                type="primary" if st.session_state.get("guided_g_theme") == theme else "secondary",
-                on_click=_set_theme,
-                args=(theme,),
-            )
+    current = st.session_state.get("guided_g_theme", "general")
+    themes = [(theme, emoji) for theme, emoji in THEME_ICONS.items() if theme != "general"]
+    for start in range(0, len(themes), 5):
+        cols = st.columns(5)
+        for col, (theme, emoji) in zip(cols, themes[start:start + 5]):
+            with col:
+                # The translated name already starts with the theme's emoji
+                st.button(
+                    _(_theme_name_key(theme)),
+                    key=f"guided_theme_{theme}",
+                    help=_("guided.greeting.theme_help", theme=theme.replace("_", " ").title()),
+                    width='stretch',
+                    type="primary" if theme == current else "secondary",
+                    on_click=_set_theme,
+                    args=(theme,),
+                )
+
+
+def _render_stored_card_preview() -> None:
+    _render_greeting_card_preview(
+        st.session_state.get("guided_g_from", ""),
+        st.session_state.get("guided_g_to", ""),
+        st.session_state.get("guided_g_message", ""),
+        st.session_state.get("guided_g_theme", "general"),
+    )
 
 
 def _render_background_step() -> None:
+    """Look: the background choice and its preview, with the card beside them."""
     st.subheader(_("guided.steps.background.title"))
-    no_background = _("guided.greeting.no_background")
-    options = [no_background] + get_available_gifs()
-    current = st.session_state.get("guided_g_background", "")
-    index = options.index(current) if current in options else 0
-    chosen = st.selectbox(
-        _("guided.greeting.background_label"),
-        options=options,
-        index=index,
-        key="guided_g_background_select",
-    )
-    background = "" if chosen == no_background else chosen
-    st.session_state.guided_g_background = background
-    if background:
-        st.image(os.path.join(APP_DIR, "gif", background), caption=background)
+    form_col, preview_col = st.columns([1, 1])
+    with form_col:
+        no_background = _("guided.greeting.no_background")
+        options = [no_background] + get_available_gifs()
+        current = st.session_state.get("guided_g_background", "")
+        index = options.index(current) if current in options else 0
+        chosen = st.selectbox(
+            _("guided.greeting.background_label"),
+            options=options,
+            index=index,
+            key="guided_g_background_select",
+        )
+        background = "" if chosen == no_background else chosen
+        st.session_state.guided_g_background = background
+        if background:
+            st.image(os.path.join(APP_DIR, "gif", background), caption=background)
+    with preview_col:
+        _render_stored_card_preview()
 
 
 def _render_greeting_card_preview(from_name: str, to_name: str, message: str, theme: str) -> None:
-    """Live card preview, in the same style as the Create Greeting tab."""
-    theme_emoji = THEME_ICONS.get(theme) or "🎁"
-    safe_from = html.escape(from_name)
-    safe_to = html.escape(to_name)
-    st.markdown(f"""
-<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 20px; color: white; box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4); max-width: 600px; margin: 0 auto;">
-    <div style="text-align: center; margin-bottom: 20px;">
-        <div style="font-size: 3em; margin-bottom: 10px;">{theme_emoji}</div>
-    </div>
-    <div style="background: rgba(255,255,255,0.95); color: #333; padding: 25px; border-radius: 15px; position: relative;">
-        <p style="margin: 5px 0 0 0; font-weight: 600; font-size: 1.1em;">{_("guided.greeting.from")}: {safe_from}</p>
-        <p style="margin: 5px 0 20px 0; font-weight: 600; font-size: 1.1em;">{_("guided.greeting.to")}: {safe_to}</p>
-        <p style="font-family: Georgia, serif; font-size: 1.15em; line-height: 1.6; color: #444; font-style: italic; margin: 0;">"{message}"</p>
-    </div>
-</div>
-""", unsafe_allow_html=True)
+    """The card as the recipient will read it (card_html escapes every value)."""
+    emoji = THEME_ICONS.get(theme) or "✉️"
+    st.markdown(card_html(from_name, to_name, message, emoji), unsafe_allow_html=True)
 
 
 def _strip_message_html() -> None:
@@ -103,56 +113,44 @@ def _strip_message_html() -> None:
 
 
 def _render_message_step() -> None:
+    """Words: the form on the left, the card on the right, and a length counter."""
     st.subheader(_("guided.steps.message.title"))
-
-    col1, col2 = st.columns(2)
-    with col1:
+    form_col, preview_col = st.columns([1, 1])
+    with form_col:
         from_value = st.text_input(
             _("guided.greeting.from"),
             value=st.session_state.get("guided_g_from", ""),
             key="guided_g_from_input",
         )
-    with col2:
         to_value = st.text_input(
             _("guided.greeting.to"),
             value=st.session_state.get("guided_g_to", ""),
             key="guided_g_to_input",
         )
-    st.session_state.guided_g_from = from_value
-    st.session_state.guided_g_to = to_value
+        st.session_state.guided_g_from = from_value
+        st.session_state.guided_g_to = to_value
 
-    message_value = st.text_area(
-        _("guided.greeting.message"),
-        value=st.session_state.get("guided_g_message", ""),
-        height=100,
-        key="guided_g_message_input",
-        on_change=_strip_message_html,
-    )
-    if st.session_state.pop("guided_g_html_removed", False):
-        st.warning(_("guided.greeting.html_removed"))
-    st.session_state.guided_g_message = message_value
+        message_value = st.text_area(
+            _("guided.greeting.message"),
+            value=st.session_state.get("guided_g_message", ""),
+            height=120,
+            key="guided_g_message_input",
+            on_change=_strip_message_html,
+        )
+        if st.session_state.pop("guided_g_html_removed", False):
+            st.warning(_("guided.greeting.html_removed"))
+        st.session_state.guided_g_message = message_value
+        count = len(st.session_state.get("guided_g_message", "") or "")
+        st.caption(_("guided.flow.counter", count=count))
 
-    visible_value = st.text_input(
-        _("guided.greeting.visible_label"),
-        value=st.session_state.get("guided_g_visible", ""),
-        key="guided_g_visible_input",
-    )
-    st.session_state.guided_g_visible = visible_value
-
-    missing = missing_greeting_fields({
-        "from": st.session_state.guided_g_from,
-        "to": st.session_state.guided_g_to,
-        "message": st.session_state.guided_g_message,
-    })
-    if missing:
-        st.warning(_("guided.missing_fields", fields=", ".join(missing)))
-
-    _render_greeting_card_preview(
-        st.session_state.guided_g_from,
-        st.session_state.guided_g_to,
-        st.session_state.guided_g_message,
-        st.session_state.guided_g_theme,
-    )
+        visible_value = st.text_input(
+            _("guided.greeting.visible_label"),
+            value=st.session_state.get("guided_g_visible", ""),
+            key="guided_g_visible_input",
+        )
+        st.session_state.guided_g_visible = visible_value
+    with preview_col:
+        _render_stored_card_preview()
 
 
 def _mark_generated() -> None:

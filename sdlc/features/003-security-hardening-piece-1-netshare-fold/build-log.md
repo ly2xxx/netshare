@@ -25,3 +25,14 @@ Commands and results:
 
 Deviations:
 - `index.html` also has `.folder-management` CSS rules (the main rule, its `h3` rule, and the narrow-screen rule). They are wrapped in `{% if can_manage %}` too, because the planned test asserts that `folder-management` does not appear anywhere in a visitor's page. These rules style only the hidden block, so visitors see no difference.
+
+## Phase 3: Root pytest discovery and full-suite proof
+
+Status: done. Files changed: `pytest.ini`, `tests/test_netshare_security.py`.
+
+`pytest.ini` now has `testpaths = streamlit/tests tests`, so `python -m pytest -q` from the root collects both the Streamlit tests and the NetShare security tests. `test_pytest_ini_testpaths_include_streamlit_and_root_tests` pins that setting.
+
+Commands and results:
+- `python3 ../.github/actions/sdlc-stage/sdlc_stage.py verify --test-command 'python -m pytest -q' --feature 003-security-hardening-piece-1-netshare-fold --phase 3 --full`: exit 0, Result PASSED. Whole suite: 67 passed (45 Streamlit + 22 NetShare), 1 warning (the existing `datetime.utcnow` deprecation in `streamlit/greeting_formats.py`). The Verify blocks of phases 1, 2 and 3 all passed (22 passed each).
+
+Deviations: none.

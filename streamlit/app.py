@@ -13,7 +13,6 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import streamlit as st
-import streamlit.components.v1 as components
 
 # Import configuration
 from config import THEME_ICONS, PAGE_CONFIG, CSS_STYLES
@@ -23,6 +22,9 @@ from tabs import create_tab, scan_tab, examples_tab, batch_tab, about_tab, view_
 
 # Import internationalization
 from i18n import init_language, get_text as _, get_language_selector
+
+# Which tab to open
+from utils.navigation import initial_tab, visible_tabs
 
 # Import and start keepalive daemon for dependent services
 from keepalive_daemon import start_keepalive_daemon
@@ -55,6 +57,17 @@ if tab_param == "view":
     st.stop()
 
 
+def _remember_tab() -> None:
+    """on_change for the main tabs: remember the active tab key and put it in the URL."""
+    active_label = st.session_state.get("main_tabs")
+    label_to_key = st.session_state.get("main_tabs_label_to_key", {})
+    active_key = label_to_key.get(active_label)
+    if active_key is None:
+        return
+    st.session_state.main_tab_key = active_key
+    st.query_params["tab"] = active_key
+
+
 def main():
     """Main application"""
 
@@ -71,32 +84,12 @@ def main():
 
         st.markdown("---")
 
-        st.write(_("app.sidebar.quick_tips.title"))
-        st.info(f"""
-        {_("app.sidebar.quick_tips.tip1")}
-
-        {_("app.sidebar.quick_tips.tip2")}
-
-        {_("app.sidebar.quick_tips.tip3")}
-        """)
-
-        st.markdown("---")
-
         st.write(_("app.sidebar.support.title"))
         st.write(_("app.sidebar.support.text"))
         st.link_button(_("common.buttons.buy_coffee"), "https://www.paypal.com/ncp/payment/NUQG396UTFRMG")
 
         st.markdown("---")
 
-        # Marketing Funnel tab toggle
-        # Enabled by default, ensures visibility
-        default_show_funnel = True
-        show_funnel = st.checkbox(
-            "📈 Marketing Funnel",
-            value=default_show_funnel,
-            help="Create QR codes for marketing campaigns"
-        )
-        
         # Batch tab toggle
         # Auto-enable if URL has tab=batch parameter or _tab=batch
         default_show_batch = tab_param == "batch" or tracked_tab == "batch"
@@ -106,151 +99,42 @@ def main():
             help=_("app.sidebar.batch_help")
         )
 
-    # Define tab keys in order
-    # Demo tab is first for visibility to new users
-    tab_keys = ["demo", "create", "scan", "examples"]
-    if show_funnel:
-        tab_keys.append("funnel")
-    if show_batch:
-        tab_keys.append("batch")
-    tab_keys.append("about")
-    
-    # Determine current tab index
-    # Priority: 1. tracked_tab (from URL _tab), 2. tab_param (explicit in URL), 3. session state, 4. Default (0)
-    tab_index = 0
-    
-    # Handle tracked_tab (from URL _tab)
-    if tracked_tab:
-        if tracked_tab in tab_keys:
-            tab_index = tab_keys.index(tracked_tab)
-        else:
-            # Fallback for legacy integer indices or invalid values
-            try:
-                idx = int(tracked_tab)
-                if 0 <= idx < len(tab_keys):
-                    tab_index = idx
-            except (ValueError, TypeError):
-                pass
-    # Handle explicit tab param (higher priority than session for deep linking support)
-    elif "tab" in query_params and tab_param in tab_keys:
-        tab_index = tab_keys.index(tab_param)
-    # Handle session state (only if no URL tracking override, but URL tracking is usually superior for bookmarking)
-    elif "current_tab_index" in st.session_state:
-        tab_index = st.session_state.current_tab_index
-    # Handle default tab param (if not explicit in URL)
-    elif tab_param in tab_keys:
-        tab_index = tab_keys.index(tab_param)
-        
-    # Update session state
-    st.session_state.current_tab_index = tab_index
+    # Tab labels by stable key; the Marketing Funnel tab always shows
+    label_by_key = {
+        "demo": _("app.tabs.demo"),
+        "create": _("app.tabs.create"),
+        "scan": _("app.tabs.scan"),
+        "examples": _("app.tabs.examples"),
+        "funnel": "📈 Marketing Funnel",
+        "batch": _("app.tabs.batch"),
+        "about": _("app.tabs.about"),
+    }
 
-    # Inject JavaScript to:
-    # 1. Click the correct tab if not the first tab
-    # 2. Track tab clicks and store in session state via hidden query param using tab name
-    import json
-    tab_keys_json = json.dumps(tab_keys)
-    
-    components.html(f"""
-        <script>
-        (function() {{
-            let attempts = 0;
-            const maxAttempts = 10;
-            const targetTabIndex = {tab_index};
-            const tabKeys = {tab_keys_json};
+    visible = visible_tabs(show_batch)
+    labels = [label_by_key[key] for key in visible]
+    remembered = st.session_state.get("main_tab_key")
+    default_key = initial_tab(st.query_params, visible, remembered=remembered)
+    st.session_state["main_tabs_label_to_key"] = {label_by_key[key]: key for key in visible}
+    tabs = st.tabs(
+        labels,
+        default=label_by_key[default_key],
+        key="main_tabs",
+        on_change=_remember_tab,
+    )
 
-            function clickTab() {{
-                const tabs = window.parent.document.querySelectorAll('button[data-baseweb="tab"]');
-
-                if (tabs && tabs.length > targetTabIndex) {{
-                    // Click the target tab if not already on it (index 0)
-                    if (targetTabIndex > 0) {{
-                        tabs[targetTabIndex].click();
-                    }}
-                    
-                    // Update tab keys on all tabs and add listeners
-                    tabs.forEach((tab, index) => {{
-                        // Always update the data-tab-key to match present state
-                        // This fixes issues where DOM elements are reused but tab mapped changed
-                        const tabKey = tabKeys[index] || index.toString();
-                        tab.setAttribute('data-tab-key', tabKey);
-                        
-                        // Only add listener once
-                        if (!tab.hasAttribute('data-tab-tracked')) {{
-                            tab.setAttribute('data-tab-tracked', 'true');
-                            tab.addEventListener('click', (e) => {{
-                                // Read the latest key from the attribute
-                                // This decoupling ensures we don't rely on stale closures
-                                const currentTabKey = e.currentTarget.getAttribute('data-tab-key');
-                                
-                                // Store tab name in URL param for next rerun
-                                const url = new URL(window.parent.location.href);
-                                url.searchParams.set('_tab', currentTabKey);
-                                // Use history.replaceState to avoid page reload
-                                window.parent.history.replaceState({{}}, '', url.toString());
-                            }});
-                        }}
-                    }});
-                    return true;
-                }} else if (attempts < maxAttempts) {{
-                    attempts++;
-                    setTimeout(clickTab, 100);
-                }}
-            }}
-
-            clickTab();
-        }})();
-        </script>
-    """, height=0)
-
-    # Main tabs (conditionally include batch and/or funnel tabs)
-    # Demo tab is first for visibility to new users
-    # Build tab names dynamically
-    tab_names = [
-        _("app.tabs.demo"),
-        _("app.tabs.create"),
-        _("app.tabs.scan"),
-        _("app.tabs.examples")
-    ]
-    if show_funnel:
-        tab_names.append("📈 Marketing Funnel")
-    if show_batch:
-        tab_names.append(_("app.tabs.batch"))
-    tab_names.append(_("app.tabs.about"))
-    
-    # Create tabs
-    tabs = st.tabs(tab_names)
-    
-    # Render tabs
-    tab_idx = 0
-    
-    with tabs[tab_idx]:  # Demo
-        demo_tab.render()
-    tab_idx += 1
-    
-    with tabs[tab_idx]:  # Create
-        create_tab.render()
-    tab_idx += 1
-    
-    with tabs[tab_idx]:  # Scan
-        scan_tab.render()
-    tab_idx += 1
-    
-    with tabs[tab_idx]:  # Examples
-        examples_tab.render()
-    tab_idx += 1
-    
-    if show_funnel:
-        with tabs[tab_idx]:  # Funnel
-            funnel_tab.render()
-        tab_idx += 1
-    
-    if show_batch:
-        with tabs[tab_idx]:  # Batch
-            batch_tab.render()
-        tab_idx += 1
-    
-    with tabs[tab_idx]:  # About
-        about_tab.render()
+    # Render by key, so a hidden Batch tab never shifts the others
+    renderers = {
+        "demo": demo_tab.render,
+        "create": create_tab.render,
+        "scan": scan_tab.render,
+        "examples": examples_tab.render,
+        "funnel": funnel_tab.render,
+        "batch": batch_tab.render,
+        "about": about_tab.render,
+    }
+    for tab, key in zip(tabs, visible):
+        with tab:
+            renderers[key]()
 
 
 if __name__ == "__main__":

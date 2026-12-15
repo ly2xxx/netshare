@@ -143,7 +143,7 @@ def test_background_options_and_preview():
     assert at.session_state["guided_step"] == 1
     gifs = get_available_gifs()
     box = at.selectbox(key="guided_g_background_select")
-    assert box.options == ["No background"] + gifs
+    assert box.options == ["No background"] + gifs + ["Use a video link"]
 
     box.select("No background").run(timeout=30)
     assert at.session_state["guided_g_background"] == ""
@@ -508,3 +508,85 @@ def test_unknown_prefill_background_shows_warning():
     assert not at.exception
     assert at.warning
     assert "not used" in at.warning[0].value
+
+
+# ---------------------------------------------------------------------------
+# Piece 3: video links on Look, all four sides on Send
+# ---------------------------------------------------------------------------
+
+VIDEO_URL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+
+
+def _open_look():
+    at = _open_greeting()
+    at.button(key="guided_next_btn").click().run(timeout=30)
+    assert at.session_state["guided_step"] == 1
+    return at
+
+
+def _choose_video(at):
+    at.selectbox(key="guided_g_background_select").set_value("Use a video link").run(timeout=30)
+    assert not at.exception
+    return at
+
+
+def test_look_background_select_has_video_option_and_video_input():
+    at = _open_look()
+    assert "Use a video link" in at.selectbox(key="guided_g_background_select").options
+    _choose_video(at)
+    assert at.text_input(key="guided_g_video_url_input") is not None
+
+
+def test_valid_video_url_sets_background_and_survives_look():
+    at = _choose_video(_open_look())
+    at.text_input(key="guided_g_video_url_input").input(VIDEO_URL).run(timeout=30)
+    assert not at.exception
+    assert at.session_state["guided_g_background"] == VIDEO_URL
+    assert at.success
+
+    # Words and back again: Look shows the link and keeps it
+    at.button(key="guided_next_btn").click().run(timeout=30)
+    at.button(key="guided_back_btn").click().run(timeout=30)
+    assert at.session_state["guided_step"] == 1
+    assert at.selectbox(key="guided_g_background_select").value == "Use a video link"
+    assert at.text_input(key="guided_g_video_url_input").value == VIDEO_URL
+    assert at.session_state["guided_g_background"] == VIDEO_URL
+
+
+def test_invalid_video_url_is_not_used():
+    at = _choose_video(_open_look())
+    at.text_input(key="guided_g_video_url_input").input("not-a-url").run(timeout=30)
+    assert not at.exception
+    assert at.session_state["guided_g_background"] != "not-a-url"
+    assert at.warning
+
+
+def test_private_keep_background_survives_look():
+    at = _open_greeting()
+    at.session_state["guided_g_background"] = "keep/letter-background-design-01.jpg"
+    at.button(key="guided_next_btn").click().run(timeout=30)
+    assert not at.exception
+    assert at.session_state["guided_step"] == 1
+    at.run(timeout=30)
+    assert at.session_state["guided_g_background"] == "keep/letter-background-design-01.jpg"
+
+
+def test_background_select_change_sets_gif():
+    gifs = get_available_gifs()
+    assert "Christmas-Animation1.gif" in gifs
+    at = _open_look()
+    at.selectbox(key="guided_g_background_select").set_value("Christmas-Animation1.gif").run(timeout=30)
+    assert not at.exception
+    assert at.session_state["guided_g_background"] == "Christmas-Animation1.gif"
+
+    at.selectbox(key="guided_g_background_select").set_value("No background").run(timeout=30)
+    assert at.session_state["guided_g_background"] == ""
+
+
+def test_send_all_sides_checkbox_passes_true_and_default_false(monkeypatch):
+    calls = _fake_builder(monkeypatch)
+    at = _open_generate_step()
+    assert calls[-1][1]["all_sides"] is False
+    at.checkbox(key="guided_g_all_sides_input").check().run(timeout=30)
+    assert not at.exception
+    assert calls[-1][1]["all_sides"] is True

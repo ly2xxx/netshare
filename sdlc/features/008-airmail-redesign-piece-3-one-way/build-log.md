@@ -28,3 +28,19 @@ Deviations:
 - `test_get_started_labels_and_tab_key` now expects `visible_tabs(False)` without `"create"`. That file was frozen in phase 1 (see there).
 - Extra checks: no card parameters leaves the state alone (`test_prefill_without_card_params_does_nothing`); a list value uses its first item; an http(s) background is kept; going Back after a prefill is not undone by the link on the next run.
 - A link's http(s) background is stored as given. Phase 3's Look step decides whether a video link is valid.
+
+## Phase 3: Look Video Links and Send All-sides Choice
+
+Status: passed. Files changed: `streamlit/tabs/components.py`, `streamlit/tabs/guided_greeting.py`, `streamlit/translations.json`, `streamlit/tests/test_greeting_qr_builder.py`, `streamlit/tests/test_guided_greeting.py`, `streamlit/tests/test_background_url.py` (new).
+
+`components.check_background_url(url) -> (status, message)` is the old `validate_custom_url_callback` logic as a pure function. `render_qr_generation_flow`, `render_theme_selector` and `validate_custom_url_callback` are deleted, along with the imports only they used.
+
+Look's selectbox is now "No background", the gifs, then "Use a video link". `guided_g_background` changes only through the selectbox's `on_change`, or when the link box holds a valid link, so a private background or a link from a shared URL survives a visit to Look. The video option shows `guided_g_video_url_input`, pre-filled with a stored link: a valid link is stored and confirmed with `st.success`, and an invalid one gets a warning and is not stored. Send has the `guided_g_all_sides_input` checkbox ("Print the label on all four sides"), passed to `build_greeting_qr(all_sides=...)`.
+
+Commands:
+- `sdlc_stage.py verify ... --phase 3`: **PASSED** (exit 0); Verify block: 36 passed. Whole suite: 137 passed.
+
+Deviations:
+- `check_background_url` keeps the existing per-site messages (`components.video_validation.*`, such as "✅ Valid YouTube URL" or "⚠️ Invalid Facebook URL…"). The plan's two generic messages would have said less, so `guided.flow.video_url_valid` and `guided.flow.video_url_invalid` were not added.
+- Look pre-selects "Use a video link" for any stored http(s) value, not only a valid one. A bad link from a shared URL then shows its warning instead of hiding behind "No background".
+- The tests also cover returning to Look (the link stays selected and filled in), choosing "No background" after a gif, and `None`/blank input to `check_background_url`.

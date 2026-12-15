@@ -362,7 +362,10 @@
     "guided.flow.funnel_steps.content": "Content",
     "guided.flow.funnel_steps.offer": "Offer",
     "guided.flow.funnel_steps.branding": "Branding",
-    "guided.flow.funnel_steps.generate": "Get QR"
+    "guided.flow.funnel_steps.generate": "Get QR",
+    "view.write_your_own_card": "Write your own card",
+    "guided.background.private_named": "Using your saved private background:",
+    "guided.background.invalid_link_ignored": "That background link could not be used, so your card will be sent without a background."
   },
   "zh": {
     "_comment_common": "=== 通用/共享翻译 ===",
@@ -727,6 +730,9 @@
     "guided.flow.funnel_steps.content": "内容",
     "guided.flow.funnel_steps.offer": "优惠",
     "guided.flow.funnel_steps.branding": "品牌",
-    "guided.flow.funnel_steps.generate": "生成二维码"
+    "guided.flow.funnel_steps.generate": "生成二维码",
+    "view.write_your_own_card": "写一张你自己的贺卡",
+    "guided.background.private_named": "正在使用已保存的私有背景：",
+    "guided.background.invalid_link_ignored": "无法使用该背景链接，因此你的贺卡将在无背景的情况下发送。"
   }
 }

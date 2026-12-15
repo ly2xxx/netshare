@@ -112,17 +112,23 @@ CSS_STYLES = """
         border-radius: 6px;
         margin: 0.5rem 0;
     }
+    /* The letter is stationery: paper, an airmail-stripe edge, the app's fonts */
     .letter-container {
-        background-color: var(--paper);
-        padding: 40px;
-        border-radius: 5px;
+        max-width: 36rem;
+        margin: 20px auto 0;
+        padding: 2rem;
+        background: var(--paper);
+        color: var(--ink);
+        border: 6px solid transparent;
+        border-image: repeating-linear-gradient(45deg, var(--postbox) 0 12px, var(--paper) 12px 24px, var(--airmail) 24px 36px, var(--paper) 36px 48px) 6;
         box-shadow: 0 1px 2px rgba(29, 43, 79, 0.12), 0 8px 24px rgba(29, 43, 79, 0.08);
-        border: 1px solid var(--rule);
         min-height: 400px;
         position: relative;
-        font-family: 'Georgia', serif;
-        color: var(--ink);
-        margin-top: 20px;
+        font-family: 'Atkinson Hyperlegible Next', sans-serif;
+    }
+    .letter-container.with-background {
+        background-color: rgba(0, 0, 0, 0.65);
+        color: var(--paper);
     }
     .letter-header {
         margin-bottom: 30px;
@@ -130,6 +136,8 @@ CSS_STYLES = """
         padding-bottom: 10px;
     }
     .letter-from, .letter-to {
+        font-family: 'Bricolage Grotesque', sans-serif;
+        font-weight: 600;
         font-size: 1.1em;
         margin: 5px 0;
     }
@@ -175,7 +183,7 @@ CSS_STYLES = """
     .qg-steps li.now .n { border-color: var(--postbox); background: var(--postbox); color: var(--paper); }
 
     /* Card: paper with a thin airmail-stripe edge */
-    .qg-card { padding: 6px; border-radius: 6px; max-width: 34rem;
+    .qg-card { padding: 6px; border-radius: 6px; max-width: 36rem; margin-left: auto; margin-right: auto;
         background-color: var(--paper);
         background-image: repeating-linear-gradient(-45deg, var(--postbox) 0 12px, var(--paper) 12px 20px, var(--airmail) 20px 32px, var(--paper) 32px 40px);
         box-shadow: 0 1px 2px rgba(29, 43, 79, .12), 0 8px 24px rgba(29, 43, 79, .08); }

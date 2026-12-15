@@ -58,52 +58,75 @@ AVAILABLE_ANIMATIONS = [
     "None"
 ]
 
+# Airmail stationery palette: every colour the screens use comes from here
+PALETTE = {
+    "envelope": "#F6F7F9",
+    "paper": "#FFFFFF",
+    "ink": "#1D2B4F",
+    "postbox": "#C7303C",
+    "airmail": "#2F5DA8",
+    "pine": "#2C6A55",
+    "rule": "#D3D9E3",
+    "muted": "#5D6A88",
+}
+
 # Page configuration settings
 PAGE_CONFIG = {
-    "page_title": "Holiday Greeting QR",
-    "page_icon": "🎄",
+    "page_title": "QR Greeting",
+    "page_icon": "✉️",
     "layout": "wide"
 }
 
-# Custom CSS styles
+# Custom CSS styles, built from PALETTE (a literal percent sign is written %%)
 CSS_STYLES = """
 <style>
+    :root {
+        --envelope: %(envelope)s;
+        --paper: %(paper)s;
+        --ink: %(ink)s;
+        --postbox: %(postbox)s;
+        --airmail: %(airmail)s;
+        --pine: %(pine)s;
+        --rule: %(rule)s;
+        --muted: %(muted)s;
+    }
     .main-header {
         text-align: center;
         padding: 1rem;
-        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        border-radius: 10px;
+        background: var(--ink);
+        color: var(--paper);
+        border-radius: 6px;
         margin-bottom: 2rem;
     }
     .greeting-box {
         padding: 1.5rem;
-        background: #f8f9fa;
-        border-radius: 10px;
-        border-left: 4px solid #667eea;
+        background: var(--paper);
+        border-radius: 6px;
+        border-left: 4px solid var(--postbox);
         margin: 1rem 0;
     }
     .stats-box {
         padding: 1rem;
-        background: #e8eaf6;
-        border-radius: 8px;
+        background: var(--envelope);
+        border: 1px solid var(--rule);
+        border-radius: 6px;
         margin: 0.5rem 0;
     }
     .letter-container {
-        background-color: #fdfbf7;
+        background-color: var(--paper);
         padding: 40px;
         border-radius: 5px;
-        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-        border: 1px solid #e0e0e0;
+        box-shadow: 0 1px 2px rgba(29, 43, 79, 0.12), 0 8px 24px rgba(29, 43, 79, 0.08);
+        border: 1px solid var(--rule);
         min-height: 400px;
         position: relative;
         font-family: 'Georgia', serif;
-        color: #333;
+        color: var(--ink);
         margin-top: 20px;
     }
     .letter-header {
         margin-bottom: 30px;
-        border-bottom: 2px solid #eee;
+        border-bottom: 2px solid var(--rule);
         padding-bottom: 10px;
     }
     .letter-from, .letter-to {
@@ -129,7 +152,7 @@ CSS_STYLES = """
         bottom: 20px;
         left: 20px;
         font-size: 0.8em;
-        color: #888;
+        color: var(--muted);
     }
     /* QR Code Protection - Global fallback */
     .qr-code-protected {
@@ -138,5 +161,53 @@ CSS_STYLES = """
         user-select: none;
         -webkit-user-drag: none;
     }
+
+    /* Stepper: one item per step; earlier steps are done, the current one is now */
+    .qg-steps { display: flex; list-style: none; padding: 0; margin: 0.25rem 0 1.5rem; }
+    .qg-steps li { flex: 1; display: flex; align-items: center; gap: .6rem; color: var(--muted); font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; padding-right: .75rem; }
+    .qg-steps li::after { content: ""; flex: 1; height: 2px; background: var(--rule); }
+    .qg-steps li:last-child::after { display: none; }
+    .qg-steps .n { width: 2rem; height: 2rem; border-radius: 50%%; display: grid; place-items: center; border: 2px solid var(--rule); background: var(--paper); color: var(--muted); }
+    .qg-steps li.done { color: var(--ink); }
+    .qg-steps li.done .n { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+    .qg-steps li.done::after { background: var(--ink); }
+    .qg-steps li.now { color: var(--postbox); }
+    .qg-steps li.now .n { border-color: var(--postbox); background: var(--postbox); color: var(--paper); }
+
+    /* Card: paper with a thin airmail-stripe edge */
+    .qg-card { padding: 6px; border-radius: 6px; max-width: 34rem;
+        background-color: var(--paper);
+        background-image: repeating-linear-gradient(-45deg, var(--postbox) 0 12px, var(--paper) 12px 20px, var(--airmail) 20px 32px, var(--paper) 32px 40px);
+        box-shadow: 0 1px 2px rgba(29, 43, 79, .12), 0 8px 24px rgba(29, 43, 79, .08); }
+    .qg-card-inner { background: var(--paper); border-radius: 3px; padding: 2rem 2.25rem 1.75rem; min-height: 16rem; position: relative; }
+    .qg-card .emblem { position: absolute; top: 1.25rem; right: 1.5rem; font-size: 2.25rem; }
+    .qg-card .to { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 1.5rem; color: var(--ink); margin: 0 0 1rem; }
+    .qg-card .msg { font-size: 1.15rem; line-height: 1.65; color: var(--ink); max-width: 30em; white-space: pre-wrap; margin: 0; }
+    .qg-card .from { text-align: right; margin: 1.5rem 0 0; font-style: italic; color: var(--muted); }
+
+    /* Stamp: the finished QR on a perforated stamp; the postmark sits on its edge, never on the code */
+    .qg-stampwrap { position: relative; display: inline-block; padding: 2.5rem 4.5rem 0 0; }
+    .qg-stamp { display: inline-block; padding: 12px;
+        background: radial-gradient(circle at center, transparent 5px, var(--paper) 5.5px) -9px -9px / 18px 18px;
+        filter: drop-shadow(0 2px 3px rgba(29, 43, 79, .25)); }
+    .qg-stamp-inner { background: var(--paper); padding: 10px 10px 6px; border: 1px solid var(--rule); text-align: center; }
+    .qg-stamp-inner img { display: block; width: 220px; height: 220px; image-rendering: pixelated; }
+    .qg-stamp-inner .val { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; color: var(--postbox); font-size: .95rem; margin-top: 4px; display: flex; justify-content: space-between; }
+    .qg-postmark { position: absolute; right: 0; top: 0; z-index: 1; width: 112px; height: 112px; border-radius: 50%%;
+        border: 2.5px solid var(--ink); opacity: .6; color: var(--ink); display: grid; place-items: center; text-align: center;
+        transform: rotate(-14deg); font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; line-height: 1.15; font-size: .9rem; }
+    .qg-postmark::before { content: ""; position: absolute; inset: 6px; border-radius: 50%%; border: 1px solid var(--ink); }
+    .qg-postmark small { display: block; font-size: .7rem; }
+
+    *:focus-visible { outline: 3px solid var(--postbox); outline-offset: 2px; }
+
+    @media (max-width: 640px) {
+        .qg-steps li:not(.now) { flex: 0 0 auto; font-size: 0; gap: 0; }
+        .qg-steps li:not(.now)::after { width: 1rem; flex: 0 0 1rem; }
+        .qg-steps li:not(.now) .n { font-size: .9rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        * { transition: none !important; animation: none !important; }
+    }
 </style>
-"""
+""" % PALETTE

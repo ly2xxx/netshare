@@ -13,6 +13,7 @@ from i18n import get_text as _
 from qr.display import display_greeting_letter
 from tabs.components import build_greeting_qr
 from utils.download_tracker import log_download
+from utils.stamp_image import stamp_png
 from utils.stationery import stamp_html
 
 # The examples, in order. Text fields are translation keys, read at render time;
@@ -95,6 +96,25 @@ EXAMPLES: tuple[dict, ...] = (
 )
 
 
+def _render_example_stamp_download(key: str, png_bytes: bytes, to_name: str, date_text: str) -> None:
+    """The example's stamp as a PNG; left out if the code can't be read."""
+    try:
+        stamp = stamp_png(png_bytes, to_name, date_text)
+    except ValueError:
+        return
+    file_name = f"example-{key}-stamp.png"
+    st.download_button(
+        _("examples_tab.download_stamp"),
+        data=stamp,
+        file_name=file_name,
+        mime="image/png",
+        key=f"examples_download_stamp_{key}",
+        type="secondary",
+        on_click=log_download,
+        args=(file_name,),
+    )
+
+
 def render() -> None:
     """The examples, each built only while its expander is open."""
     st.title(_("examples_tab.header"))
@@ -165,4 +185,5 @@ def render() -> None:
                     on_click=log_download,
                     args=(file_name,),
                 )
+                _render_example_stamp_download(key, png, to_name, today)
                 st.caption(_("examples_tab.scan_tip"))

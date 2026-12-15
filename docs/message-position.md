@@ -100,7 +100,15 @@ exactly.
 
 ## Done
 
-Nothing yet.
+- **Piece 1** (#101): `streamlit/qr/display.py` has `_image_size(path)` and
+  `letter_position(greeting) -> (y, align)`: `y` is an `int` (not `bool`)
+  clamped to 0–100, else 0; `align` is `left`/`center`/`right`, else `center`.
+  A background letter's `srcdoc` now has, after the header,
+  `<div class="letter-space" style="flex-grow: Y"></div>`,
+  `<div class="letter-body" style="text-align: ALIGN">MESSAGE</div>`,
+  `<div class="letter-space" style="flex-grow: 100-Y"></div>`, the footer, then
+  the icon. A local image adds `aspect-ratio: W / H` to the container style.
+  Tests: `streamlit/tests/test_letter_position.py` (14).
 
 ## Piece 1: Words clear of the picture
 
@@ -160,9 +168,11 @@ it move on the letter, and the recipient sees it in the same place.
   only when they differ from those defaults. `encode_greeting_to_url` adds
   `wy=<int>` when `text_y` is set, and `wa=l`, `wa=r` when `text_align` is
   `left` or `right`; a default writes neither, so links stay as short as today.
-  `decode_greeting_from_url` reads `wy` and `wa` (`l`, `c`, `r`) through
-  Piece 1's `letter_position`, and sets `text_y`/`text_align` only when they
-  are not the defaults. Old links decode as today.
+  `decode_greeting_from_url` reads `wy` and `wa` with the same rules as
+  `letter_position` (`wy` must be all digits, then clamped to 0–100; `wa` is
+  `l`, `c` or `r`), applied in `greeting_formats.py` itself, which must not
+  import `qr.display`. It sets `text_y`/`text_align` only when they are not
+  the defaults. Old links decode as today.
 - **QR builder**: `build_greeting_qr` takes `text_y: int = 0,
   text_align: str = "center"` and passes them to `create_holiday_greeting`.
 - **Send step**: `_init_fields()` sets `guided_g_text_y` to 0 and

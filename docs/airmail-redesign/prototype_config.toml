@@ -1,0 +1,44 @@
+[server]
+headless = true
+enableStaticServing = true
+
+[theme]
+base = "light"
+primaryColor = "#C7303C"
+backgroundColor = "#F6F7F9"
+secondaryBackgroundColor = "#E9EDF3"
+textColor = "#1D2B4F"
+linkColor = "#2F5DA8"
+borderColor = "#D3D9E3"
+showWidgetBorder = true
+baseRadius = "0.4rem"
+buttonRadius = "0.4rem"
+font = "Atkinson Hyperlegible Next, sans-serif"
+headingFont = "Bricolage Grotesque, sans-serif"
+headingFontWeights = [700, 700, 600, 600, 600, 600]
+
+[[theme.fontFaces]]
+family = "Atkinson Hyperlegible Next"
+url = "app/static/fonts/atkinson-hyperlegible-next-latin-400-normal.woff2"
+weight = "400"
+style = "normal"
+[[theme.fontFaces]]
+family = "Atkinson Hyperlegible Next"
+url = "app/static/fonts/atkinson-hyperlegible-next-latin-400-italic.woff2"
+weight = "400"
+style = "italic"
+[[theme.fontFaces]]
+family = "Atkinson Hyperlegible Next"
+url = "app/static/fonts/atkinson-hyperlegible-next-latin-700-normal.woff2"
+weight = "700"
+style = "normal"
+[[theme.fontFaces]]
+family = "Bricolage Grotesque"
+url = "app/static/fonts/bricolage-grotesque-latin-600-normal.woff2"
+weight = "600"
+style = "normal"
+[[theme.fontFaces]]
+family = "Bricolage Grotesque"
+url = "app/static/fonts/bricolage-grotesque-latin-700-normal.woff2"
+weight = "700"
+style = "normal"

@@ -66,38 +66,68 @@ Read from the code and Streamlit 1.68.0 (installed) on 2026-12-15.
   `bricolage-grotesque-latin-{600,700}-normal.woff2`,
   `atkinson-hyperlegible-next-latin-{400,700}-{normal,italic}.woff2`; licence
   `package/LICENSE` (OFL-1.1). Chinese text falls back to system fonts.
-- `tabs.components.render_qr_generation_flow(from_name, to_name, message,
-  theme, background="", visible_message="", all_sides=False, ...)` builds the
-  greeting with `create_holiday_greeting`, its URL with
-  `encode_greeting_to_url`, stats with `get_greeting_stats(url)` (keys
-  `byte_size`, `recommended_qr_version`, `fits_in_qr`), the image with
-  `qr.generator.generate_qr_code(url, theme=, visible_message=, all_sides=,
-  module_color=, position_ring_color=)` (colours from `config.THEME_COLORS`),
-  then a download button (`log_download`) and a donation link.
+- `tabs.components.build_greeting_qr(from_name, to_name, message, theme,
+  background="", visible_message="", all_sides=False) -> (url, png_bytes,
+  stats)` builds the greeting (`create_holiday_greeting`), its URL
+  (`encode_greeting_to_url`), stats (`get_greeting_stats(url)`: `char_count`,
+  `byte_size`, `recommended_qr_version`, `fits_in_qr`) and the PNG
+  (`qr.generator.generate_qr_code`, colours from `config.THEME_COLORS`).
+  `components.render_qr_generation_flow(...)` calls it for the URL and stats,
+  then builds the QR again for its own animated or static display, a download
+  button and a donation link. Its only caller is `tabs/create_tab.py`, as are
+  `components.render_theme_selector()` and
+  `components.validate_custom_url_callback()` (reads
+  `custom_video_url_input`; `is_web_url`, then `classify_background` with the
+  YouTube, Google Drive, Facebook and Instagram converters; writes
+  `custom_url_validation_status` (`"valid"`, `"invalid"` or `None`) and
+  `custom_url_validation_message`).
 - Theme names for display: `components.themes.<theme>` translation keys exist
   for every `THEME_ICONS` theme (`burn_after_read` uses `components.themes.burn`).
 - `create_tab.load_params_from_url()` reads `from`, `to`, `message` (with
   `url` appended on a new line), `theme`, and `background` (web URL, a name in
   `get_available_gifs()`, or a private name in
   `utils.file_utils.get_available_backgrounds()`).
-- The guided flow today: `demo_tab.render()` draws the header, the path
-  chooser and the navigation row (buttons use `on_click` with
-  `utils.wizard.start_path`, `go_next`, `go_back`, `reset_guided`);
-  `guided_greeting.render_step(step)` draws the step from `GREETING_STEPS =
-  ["theme", "background", "message", "generate"]` through `_render_theme_step`,
-  `_render_background_step`, `_render_message_step`, `_render_generate_step`.
-  Stored values: `guided_g_theme`, `guided_g_background` (`""` = none; the
-  selectbox `guided_g_background_select` shows a translated "no background"
-  label), `guided_g_from`, `guided_g_to`, `guided_g_message`, `guided_g_visible`
-  (the QR label). Steps read stored values, never `*_input` widget keys.
-  `demo_tab.py` lines 40-323 (`init_demo_state` to `render_step_4_result`) are
-  dead code from the old demo.
-- Tests pinning today's behaviour: `test_guided_greeting.py`
-  (`test_get_started_labels_and_tab_key` asserts the `app.tabs.demo` label and
-  the literal `tab_keys = [...]` line in `app.py`; the chooser tests; the
-  quoted `'"Hello world"'` preview; `guided_generate_btn` tests), and
-  `test_guided_funnel.py` (chooser start). AppTest sets URL parameters with
-  `at.query_params["from"] = "A"` before `run()`.
+- The guided flow since piece 2 (`tabs/demo_tab.py`): `render()` shows the
+  title and subtitle, calls `_start_greeting()` when there is no
+  `guided_path`, and on the greeting path draws `stepper_html(_step_labels(),
+  step)`, `guided_greeting.render_step(step)`, the Words "Please fill in"
+  warning, `_render_navigation(step)` (Back `guided_back_btn`, primary
+  "Next: <step>" `guided_next_btn` disabled by `_can_go_next()`, tertiary
+  `guided_start_over_btn`) and the tertiary `guided_choose_funnel_btn`. The
+  funnel path is still the old shell, `_render_funnel_path()`: `st.progress`,
+  the "Step n of 4" caption (`guided.progress`), `guided_funnel.render_step`,
+  a step-specific missing-fields warning and a three-column Back / Next /
+  Start over row (same keys, `guided.buttons.*` labels), then the tertiary
+  `guided_choose_greeting_btn`. `FUNNEL_STEPS = ["content", "offer",
+  "branding", "generate"]`; the funnel's Send step still has its own
+  `guided_generate_btn`. `utils.wizard` callbacks take the state:
+  `args=(st.session_state,)`, plus `total` for `go_next`.
+- Greeting steps (`tabs/guided_greeting.py`, `GREETING_STEPS = ["theme",
+  "background", "message", "generate"]`): stored values `guided_g_theme`,
+  `guided_g_background` (`""` = none), `guided_g_from`, `guided_g_to`,
+  `guided_g_message`, `guided_g_visible`; steps read these, never `*_input`
+  keys, and `_init_fields()` seeds them from `get_seasonal_demo()` with
+  `setdefault`. `_render_background_step` sets `guided_g_background` from the
+  selectbox (`guided_g_background_select`: the translated "No background",
+  then `get_available_gifs()`) on every render, so a value that is not one of
+  those options (a video URL, a private `keep/` name) is replaced by `""` as
+  soon as Look is shown. `_render_generate_step` calls
+  `components.build_greeting_qr(..., all_sides=False)` on every render.
+- Tab keys: `utils/navigation.py` `ALL_TABS = ["demo", "create", "scan",
+  "examples", "funnel", "batch", "about"]`, and a digits-only `_tab`/`tab` is
+  an index into `ALL_TABS`, so removing `"create"` from that list would shift
+  old numeric links (`?_tab=2` must still open Scan). `app.py` names
+  `create_tab` in its import line, the label map (`"create":
+  _("app.tabs.create")`) and the renderer map.
+- Tests that name the Create tab or today's funnel shell:
+  `test_navigation.py` (`ALL_TABS`/`visible_tabs` lists with `"create"`,
+  `initial_tab({"tab": 1}, ...) == "create"`, `{"_tab": ["scan",
+  "create"]}`), `test_guided_greeting.py::test_get_started_labels_and_tab_key`
+  (the `visible_tabs(False)` list), `test_greeting_qr_builder.py`
+  (`render_qr_generation_flow` source), `test_guided_funnel.py`
+  (`test_chooser_starts_funnel_content_step` asserts the progress value 25 and
+  "Step 1 of 4"). AppTest sets URL parameters with `at.query_params["from"] =
+  "A"` before `run()`.
 
 ## Done
 
@@ -113,6 +143,23 @@ Piece 1 (PR #50):
   `.streamlit/config.toml` theme and six `fontFaces` (integer weights work);
   fonts and `OFL.txt` in `streamlit/static/fonts/`.
 - Tests: `test_navigation.py`, `test_app_navigation.py`, `test_theme_config.py`.
+
+Piece 2 (PR #59):
+- `streamlit/utils/stationery.py`: `stepper_html`, `card_html`, `stamp_html`
+  (escaped; no streamlit import). `components.build_greeting_qr`.
+- `demo_tab.py`: auto-start, stepper, navigation row, tertiary funnel entry and
+  return; the dead demo code is gone. `guided_greeting.py`: theme tiles five per
+  row (label is the translated name, which already starts with the emoji), Look
+  and Words with the card beside them, the counter, and a Send step that builds
+  on arrival: stamp, primary `guided_download_btn` (`qr-greeting.png`,
+  `log_download`), letter, link, phone tip, donation link.
+- `translations.json`: `app.tabs.demo` and `guided.header` are "✉️ Write a
+  card"; new `guided.flow.*` keys (subtitle, steps, next, back, start_over,
+  funnel_entry, back_to_greeting, counter, download, phone_tip).
+- `_remember_tab` deletes a stale `_tab`; the colour test uses a fixed
+  `ALLOWED_COLOUR_LITERALS`.
+- Tests: `test_stationery.py`, `test_greeting_qr_builder.py`, the guided
+  greeting and funnel tests updated.
 
 ## Piece 1: Airmail look and working tab links
 
@@ -213,11 +260,30 @@ steps, and old links still land in the right place.
 - `"create"` leaves `ALL_TABS`; `initial_tab` maps `create` to `"demo"`, and
   opens `"demo"` when `from` or `message` is present. `tabs/create_tab.py` is
   deleted.
-- The guided funnel uses the same stepper and navigation row.
+- The guided funnel uses the same stepper and navigation row: new keys
+  `guided.flow.funnel_steps.content|offer|branding|generate` ("Content",
+  "Offer", "Branding", "Get QR"; zh "内容", "优惠", "品牌", "生成二维码"),
+  `_render_funnel_path` drops `st.progress` and the "Step n of 4" caption and
+  uses `_render_navigation`'s row (its Next disabled while the step's funnel
+  fields are missing, as today).
+- Look keeps a video link or a private background that came from a link: the
+  step only overwrites `guided_g_background` from the selectbox when the
+  person changes it (or when the stored value is a gif or `""`).
+- With `create_tab.py` gone, `components.render_qr_generation_flow`,
+  `render_theme_selector` and `validate_custom_url_callback` have no caller
+  and are deleted, with
+  `test_greeting_qr_builder.py::test_render_qr_generation_flow_calls_build_greeting_qr`.
+- From piece 2's review: `_render_theme_step` loses its unused `emoji`; the
+  Start over test asserts that `guided_g_from` is back to the seasonal sample.
+- `ALL_TABS` loses `"create"`, but numeric `_tab`/`tab` values keep indexing
+  the old order (a separate `LEGACY_TAB_ORDER` with `"create"` at 1), so
+  `?_tab=2` still opens Scan and `?_tab=1` opens `"demo"`.
 - Tests: `prefill_from_params` cases (each field, the `url` append, unknown
-  background warning, runs once); AppTest: `?from=A&to=B&message=Hi` opens Words
-  with those values; an invalid video URL is not used; all four sides reaches
-  `generate_qr_code`.
+  background warning, a private `keep/` name kept, runs once); AppTest:
+  `?from=A&to=B&message=Hi` opens Words with those values; an invalid video URL
+  is not used; a valid one survives a visit to Look; all four sides reaches
+  `build_greeting_qr`; `?tab=create` and `?_tab=1` open Write a card and
+  `?_tab=2` opens Scan; the funnel shows the stepper and no progress bar.
 
 ## Piece 4: The card your recipient opens
 

@@ -34,6 +34,8 @@ def _init_fields() -> None:
     st.session_state.setdefault("guided_g_message", demo.message)
     st.session_state.setdefault("guided_g_background", "")
     st.session_state.setdefault("guided_g_visible", "")
+    st.session_state.setdefault("guided_g_text_y", 0)
+    st.session_state.setdefault("guided_g_text_align", "center")
 
 
 def _set_theme(theme: str) -> None:
@@ -243,10 +245,43 @@ def _render_generate_step() -> None:
         st.warning(_("guided.background.invalid_link_ignored"))
 
     st.checkbox(_("guided.flow.all_sides"), key="guided_g_all_sides_input")
+    # Where the message sits on a background letter (a plain letter has no picture to avoid)
+    text_y = 0
+    text_align = "center"
+    if background:
+        text_y = st.slider(
+            _("guided.flow.position.label"),
+            min_value=0,
+            max_value=100,
+            value=st.session_state.get("guided_g_text_y", 0),
+            step=5,
+            key="guided_g_text_y_input",
+            help=_("guided.flow.position.help"),
+        )
+        align_labels = {
+            "left": _("guided.flow.position.align_left"),
+            "center": _("guided.flow.position.align_center"),
+            "right": _("guided.flow.position.align_right"),
+        }
+        text_align = st.segmented_control(
+            _("guided.flow.position.align"),
+            options=["left", "center", "right"],
+            default=st.session_state.get("guided_g_text_align", "center"),
+            required=True,
+            format_func=lambda value: align_labels[value],
+            key="guided_g_text_align_input",
+        )
+        if text_align is None:
+            text_align = "center"
+        st.session_state.guided_g_text_y = int(text_y)
+        st.session_state.guided_g_text_align = text_align
+    # Only a background letter carries a position; a plain card's link and letter stay as before
+    position = {"text_y": text_y, "text_align": text_align} if background else {}
     url, png_bytes, _stats = components.build_greeting_qr(
         from_name, to_name, message, theme,
         background=background, visible_message=visible_message,
         all_sides=bool(st.session_state.get("guided_g_all_sides_input", False)),
+        **position,
     )
     _mark_generated()
     emoji = THEME_ICONS.get(theme) or "✉️"
@@ -276,6 +311,7 @@ def _render_generate_step() -> None:
             "theme": theme,
             "background": background,
             "created": datetime.now().strftime("%Y-%m-%d"),
+            **position,
         })
 
     st.code(url, language=None)

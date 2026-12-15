@@ -36,8 +36,7 @@ from qr.display import display_greeting_letter
 
 def render() -> None:
     """Tab for scanning/decoding greeting QR codes"""
-    st.markdown(f'<div class="main-header"><h1>{_("scan_tab.header")}</h1></div>',
-                unsafe_allow_html=True)
+    st.title(_("scan_tab.header"))
 
     # Check if greeting data is passed via URL parameters (from QR code scan)
     try:

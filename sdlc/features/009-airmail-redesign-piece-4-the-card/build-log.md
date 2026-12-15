@@ -29,3 +29,14 @@ Deviations:
 - `CSS_STYLES` had no `.letter-container.with-background` rule to keep (the overlay lived only in the frame's inline style), so one was added. The no-background path never uses that class.
 - `.with-background` sets `background-color` rather than the `background` shorthand. The shorthand would reset the `background-image` that carries an image background.
 - `border-radius` is dropped from the letter, because browsers ignore it with `border-image`.
+
+## Phase 3: Scan Tab Title
+
+Status: passed. Files changed: `streamlit/tabs/scan_tab.py`, `streamlit/tests/test_scan_tab_title.py` (new).
+
+`scan_tab.render()` opens with `st.title(_("scan_tab.header"))` instead of the `main-header` markdown block. The rest of the tab, including the `display_greeting_letter(greeting)` result, now stationery after phase 2, is unchanged.
+
+Commands:
+- `sdlc_stage.py verify ... --phase 3`: **PASSED** (exit 0); Verify block: 3 passed. Whole suite: 151 passed.
+
+Deviations: the AppTest uses a 30-second timeout instead of 5, like the other AppTests, so a slow CI runner doesn't fail it.

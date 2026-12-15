@@ -99,6 +99,21 @@ Piece 1 (#86):
   `card_html` card as before. `view_write_own_card` follows in both cases.
 - Tests are in `tests/test_view_page_background.py`.
 
+Piece 2 (#94):
+- `utils/stamp_image.py` has `stamp_png(qr_png, to_name, date_text) -> bytes`
+  and `_stamp_geometry(w, h)`. `stamp_png` raises `ValueError` when the bytes
+  aren't an image.
+- On Send, `guided_greeting._render_stamp_download` adds
+  `guided_download_stamp_btn`, which saves `qr-greeting-stamp.png`.
+- In Examples, `examples_tab._render_example_stamp_download` adds
+  `examples_download_stamp_<key>`, which saves `example-<key>-stamp.png`.
+- New translation keys: `guided.flow.download_stamp` and
+  `examples_tab.download_stamp`.
+- Tests: `tests/test_stamp_image.py`, `tests/test_guided_download_stamp.py`,
+  `tests/test_examples_download_stamp.py`.
+
+The epic is complete.
+
 ## Piece 1: The recipient sees the background
 
 Scanning a card that has a background opens a page that shows it, as Send and

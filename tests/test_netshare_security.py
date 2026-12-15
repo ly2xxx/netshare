@@ -1,6 +1,7 @@
 """Security tests for the NetShare Flask app (netshare/app.py)."""
 import logging
 import os
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -157,3 +158,9 @@ def test_host_index_contains_management_controls(netshare_env, remote_addr):
     response = client.get("/", environ_base={"REMOTE_ADDR": remote_addr})
     assert response.status_code == 200
     assert b"folder-management" in response.data
+
+
+def test_pytest_ini_testpaths_include_streamlit_and_root_tests():
+    root = Path(__file__).resolve().parents[1]
+    text = (root / "pytest.ini").read_text(encoding="utf-8")
+    assert "testpaths = streamlit/tests tests" in text

@@ -9,7 +9,7 @@ from PIL import Image
 import base64
 import io
 import os
-from typing import Dict
+from typing import Dict, Optional, Tuple
 
 from i18n import get_text as _
 from config import THEME_ICONS
@@ -229,6 +229,30 @@ def display_animated_qr(
     components.html(html_code, height=iframe_height, scrolling=False)
 
 
+def _image_size(path: str) -> Optional[Tuple[int, int]]:
+    """A local picture's (width, height), or None if it can't be read."""
+    try:
+        image = Image.open(path)
+        try:
+            return image.size
+        finally:
+            image.close()
+    except Exception:
+        return None
+
+
+def letter_position(greeting: Dict) -> tuple[int, str]:
+    """Where a background letter's message sits: (0-100 from the top, alignment)."""
+    raw_y = greeting.get("text_y")
+    if isinstance(raw_y, int) and not isinstance(raw_y, bool):
+        y = max(0, min(100, raw_y))
+    else:
+        y = 0
+    raw_align = greeting.get("text_align")
+    align = raw_align if raw_align in ("left", "center", "right") else "center"
+    return y, align
+
+
 def display_greeting_letter(greeting: Dict) -> None:
     """
     Display greeting in a letter format with optional background
@@ -347,11 +371,16 @@ def display_greeting_letter(greeting: Dict) -> None:
                     # Image background
                     b64_img = get_img_as_base64(background_path)
                     background_style = f"background-image: url(data:image/{ext[1:]};base64,{b64_img}); background-size: cover; background-position: center;"
+                    # The letter takes the picture's own shape, so none of it is cropped
+                    size = _image_size(background_path)
+                    if size is not None:
+                        width, height = size
+                        background_style += f" aspect-ratio: {width} / {height}; max-width: calc(560px * {width} / {height});"
 
     # Only add positioning styles if we have a background
     additional_style = ""
     if background_name and (background_html or background_style):
-        additional_style = "position: relative; overflow: hidden;"
+        additional_style = "position: relative; overflow: hidden; display: flex; flex-direction: column; margin: 20px auto 0;"
 
     # Combine styles
     final_style = f"{background_style} {additional_style}".strip() if (background_style or additional_style) else ""
@@ -366,6 +395,15 @@ def display_greeting_letter(greeting: Dict) -> None:
     # Use components.html() for greetings with backgrounds (handles large base64 data)
     # Use st.markdown() for greetings without backgrounds (faster, cleaner)
     if background_html or background_style:
+        # The message sits between two spacers: y% of the free space above it, the rest below
+        y, align = letter_position(greeting)
+        top_space = f'<div class="letter-space" style="flex-grow: {y}"></div>'
+        bottom_space = f'<div class="letter-space" style="flex-grow: {100 - y}"></div>'
+        body_html = (
+            f'<div class="letter-body" style="text-align: {align}">'
+            f'{message_html}'
+            '</div>'
+        )
         # Add 'with-background' class for enhanced text contrast
         container_opening_with_bg = container_opening.replace(
             'class="letter-container"',
@@ -482,6 +520,16 @@ def display_greeting_letter(greeting: Dict) -> None:
             font-size: 0.8em;
             z-index: 1;
         }}
+        /* Message Position: the message sits in the flow between two spacers,
+           above the theme icon, with the date after it */
+        .letter-space {{ min-height: 0; }}
+        .letter-header {{ margin-bottom: 12px; }}
+        .letter-container.with-background .letter-body {{ margin-bottom: 0; z-index: 2; }}
+        .letter-footer {{ bottom: auto; left: auto; margin-top: 12px; }}
+        @media (max-width: 420px) {{
+          .letter-container {{ padding: 1.25rem; }}
+          .letter-body {{ font-size: 1.05em; line-height: 1.45; }}
+        }}
         </style>
         {container_opening_with_bg}
             {background_html}
@@ -489,13 +537,11 @@ def display_greeting_letter(greeting: Dict) -> None:
                 <div class="letter-to"><strong>{_('display.to_label')}</strong> {to_name}</div>
                 <div class="letter-from"><strong>{_('display.from_label')}</strong> {from_name}</div>
             </div>
-            <div class="letter-body">
-{message_html}
-            </div>
-            {icon_html}
+            {top_space}{body_html}{bottom_space}
             <div class="letter-footer">
                 {_('display.created', date=greeting.get('created', '').split('T')[0])}
             </div>
+            {icon_html}
         </div>
         """
         # Use components.html() to handle large base64 data without size limits

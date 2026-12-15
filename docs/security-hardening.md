@@ -118,6 +118,14 @@ Read from the code on 2026-12-15 (`main` at `863b870`). Use these exactly.
   tmp_path)`, which yields `(client, share, share2, tmp_path)` with
   `config.shared_folders = [str(share)]`, `share/ok.txt` and `share2/secret.txt`.
   Add NetShare tests there and use it. Whole suite: 67 passed.
+- **Piece 2** (#38): `streamlit/utils/safe_html.py` has `escape_text(value,
+  quote=True)` and `safe_link(url)`. `view_page.render()` and `render_funnel_view()`
+  escape every link value; the CTA `href` is `safe_link(...)`. `display_greeting_letter`
+  escapes names, message (`quote=False`, then `linkify_urls`) and web-background
+  `href`/`src`, and uses a local background only from
+  `get_all_available_backgrounds()[0]`. Tests: `streamlit/tests/test_link_safety.py`
+  (helpers `_run(app, **query_params)` and `_srcdoc(at)`; AppTest app functions
+  import inside their body). Whole suite: 87 passed.
 
 ## Piece 1: Lock down NetShare's folder management and paths
 

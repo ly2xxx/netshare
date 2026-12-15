@@ -9,6 +9,7 @@ from config import THEME_ICONS
 from i18n import get_text as _
 from utils.safe_html import escape_text, safe_link
 from utils.stationery import card_html
+from qr.display import display_greeting_letter
 
 
 def render() -> None:
@@ -39,17 +40,22 @@ def render() -> None:
 
     # One airmail card. card_html escapes every value, so it gets the values as
     # decoded from the link, not escaped ones (escaping twice would show &amp;lt;).
-    theme = greeting.get("theme") or "general"
-    emoji = THEME_ICONS.get(theme) or "✉️"
-    st.markdown(
-        card_html(
-            greeting.get("from") or "",
-            greeting.get("to") or "",
-            greeting.get("message") or "",
-            emoji,
-        ),
-        unsafe_allow_html=True,
-    )
+    # A card sent with a background shows it here too, as on Send and Scan;
+    # display_greeting_letter draws only the app's own backgrounds and known links
+    if greeting.get("background"):
+        display_greeting_letter(greeting)
+    else:
+        theme = greeting.get("theme") or "general"
+        emoji = THEME_ICONS.get(theme) or "✉️"
+        st.markdown(
+            card_html(
+                greeting.get("from") or "",
+                greeting.get("to") or "",
+                greeting.get("message") or "",
+                emoji,
+            ),
+            unsafe_allow_html=True,
+        )
 
     # A quiet way to write one back
     if st.button(_("view.write_your_own_card"), type="tertiary", key="view_write_own_card"):

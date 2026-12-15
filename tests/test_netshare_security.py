@@ -1,4 +1,5 @@
 """Security tests for the NetShare Flask app (netshare/app.py)."""
+import io
 import logging
 import os
 from pathlib import Path
@@ -164,3 +165,30 @@ def test_pytest_ini_testpaths_include_streamlit_and_root_tests():
     root = Path(__file__).resolve().parents[1]
     text = (root / "pytest.ini").read_text(encoding="utf-8")
     assert "testpaths = streamlit/tests tests" in text
+
+
+@pytest.mark.parametrize("filename", ["evil.exe", "run.BAT"])
+def test_upload_refuses_blocked_file_type(netshare_env, caplog, filename):
+    client, share, _, _ = netshare_env
+    caplog.clear()
+    with caplog.at_level(logging.WARNING, logger=netshare_app.app.logger.name):
+        response = client.post(
+            "/upload/0",
+            data={"file": (io.BytesIO(b"blocked contents"), filename)},
+            content_type="multipart/form-data",
+        )
+    assert response.status_code == 403
+    assert response.get_json() == {"success": False, "message": "File type not allowed"}
+    assert filename in caplog.text
+    assert not (share / filename).exists()
+
+
+def test_upload_accepts_allowed_text_file(netshare_env):
+    client, share, _, _ = netshare_env
+    response = client.post(
+        "/upload/0",
+        data={"file": (io.BytesIO(b"notes contents"), "notes.txt")},
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 200
+    assert (share / "notes.txt").read_bytes() == b"notes contents"

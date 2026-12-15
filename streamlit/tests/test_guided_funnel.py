@@ -59,8 +59,8 @@ def test_chooser_starts_funnel_content_step():
     assert at.session_state["guided_path"] == "funnel"
     assert at.session_state["guided_step"] == 0
     assert at.session_state["guided_generated"] is False
-    assert at.get("progress")[0].proto.value == 25
-    assert any("Step 1 of 4" in c.value for c in at.caption)
+    assert len(at.get("progress")) == 0
+    assert not any("Step 1 of 4" in c.value for c in at.caption)
     assert "guided_back_btn" not in _keys(at)
     assert "guided_start_over_btn" in _keys(at)
     assert at.session_state["guided_f_headline"] == "🎁 EXCLUSIVE OFFER"
@@ -137,12 +137,16 @@ def test_back_next_and_start_over_clear_guided_funnel_keys():
     _set(at, "guided_f_video_url_input", "https://example.com/v.mp4")
     at.button(key="guided_start_over_btn").click().run(timeout=30)
     assert not at.exception
-    assert [k for k in FUNNEL_KEYS if k in at.session_state] == []
+    # Every funnel field is back to what a fresh funnel starts with
+    fresh = _open_funnel()
+    assert {k: at.session_state[k] for k in FUNNEL_KEYS} == {k: fresh.session_state[k] for k in FUNNEL_KEYS}
+    assert at.session_state["guided_f_video_url"] != "https://example.com/v.mp4"
+    assert at.session_state["guided_f_landing_url"] == ""
     assert at.session_state["unrelated_key"] == "keep"
-    # With no path left, the tab opens on the card again, at its first step
-    assert at.session_state["guided_path"] == "greeting"
+    # Start over stays on the funnel, back at its first step
+    assert at.session_state["guided_path"] == "funnel"
     assert at.session_state["guided_step"] == 0
-    assert "guided_choose_funnel_btn" in _keys(at)
+    assert "guided_choose_greeting_btn" in _keys(at)
 
 
 def test_generate_step_summary_no_download_then_one_download():
@@ -190,3 +194,56 @@ def test_capitalised_landing_url_enables_next():
     _set(at, "guided_f_landing_url_input", "Https://Google.com")
     assert at.button(key="guided_next_btn").disabled is False
     assert not any("landing_url" in w.value for w in at.warning)
+
+
+def _page(at):
+    return "\n".join(m.value for m in at.markdown)
+
+
+def test_funnel_uses_stepper_and_shared_navigation_without_progress():
+    at = _open_funnel()
+    page = _page(at)
+    assert '<ol class="qg-steps">' in page
+    assert '<li class="now"><span class="n">1</span>Content</li>' in page
+    assert "Get QR" in page
+    assert len(at.get("progress")) == 0
+    assert not any("Step 1 of 4" in c.value for c in at.caption)
+    assert "guided_back_btn" not in _keys(at)
+    assert at.button(key="guided_next_btn").label == "Next: Offer"
+    assert at.button(key="guided_next_btn").proto.type == "primary"
+    assert at.button(key="guided_start_over_btn").proto.type == "tertiary"
+
+
+def test_funnel_next_disabled_until_required_fields():
+    at = _open_funnel()
+    assert at.button(key="guided_next_btn").disabled is True
+    _set(at, "guided_f_landing_url_input", "https://example.com")
+    assert at.button(key="guided_next_btn").disabled is False
+    at.button(key="guided_next_btn").click().run(timeout=30)
+    assert at.session_state["guided_step"] == 1
+    assert "guided_back_btn" in _keys(at)
+    assert at.button(key="guided_next_btn").label == "Next: Branding"
+
+
+def test_funnel_step_render_has_no_step_caption():
+    import re
+
+    at = _open_funnel()
+    seen = []
+
+    def check():
+        assert not at.exception
+        assert len(at.get("progress")) == 0
+        assert not any(re.search(r"Step \d of 4", c.value) for c in at.caption)
+        seen.append(at.session_state["guided_step"])
+
+    check()
+    _to_offer(at)
+    check()
+    _set(at, "guided_f_offer_text_input", "Big sale")
+    at.button(key="guided_next_btn").click().run(timeout=30)
+    check()
+    at.button(key="guided_next_btn").click().run(timeout=30)
+    check()
+    assert seen == [0, 1, 2, 3]
+    assert "guided_next_btn" not in _keys(at)

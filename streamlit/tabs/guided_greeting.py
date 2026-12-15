@@ -19,7 +19,7 @@ from utils.demo_data import get_seasonal_demo
 from utils.download_tracker import log_download
 from utils.file_utils import get_available_gifs
 from utils.stationery import card_html, stamp_html
-from utils.wizard import GREETING_STEPS, strip_html
+from utils.wizard import GREETING_STEPS, is_http_url, strip_html
 
 APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -48,12 +48,12 @@ def _render_theme_step() -> None:
     """Occasion: one tile per theme, five to a row; the chosen one is primary."""
     st.subheader(_("guided.steps.theme.title"))
     current = st.session_state.get("guided_g_theme", "general")
-    themes = [(theme, emoji) for theme, emoji in THEME_ICONS.items() if theme != "general"]
+    themes = [theme for theme in THEME_ICONS if theme != "general"]
     for start in range(0, len(themes), 5):
         cols = st.columns(5)
-        for col, (theme, emoji) in zip(cols, themes[start:start + 5]):
+        for col, theme in zip(cols, themes[start:start + 5]):
             with col:
-                # The translated name already starts with the theme's emoji
+                # The translated name already starts with the theme's icon
                 st.button(
                     _(_theme_name_key(theme)),
                     key=f"guided_theme_{theme}",
@@ -74,25 +74,59 @@ def _render_stored_card_preview() -> None:
     )
 
 
+def _background_none_label() -> str:
+    return _("guided.greeting.no_background")
+
+
+def _background_video_label() -> str:
+    return _("guided.flow.use_video_link")
+
+
+def _on_background_select_change() -> None:
+    """Store the background only when the person picks one, so a video link or a
+    private background that came from a shared link survives a visit to Look."""
+    chosen = st.session_state.get("guided_g_background_select")
+    if chosen == _background_video_label():
+        return  # the link box below decides
+    st.session_state.guided_g_background = "" if chosen == _background_none_label() else chosen
+
+
 def _render_background_step() -> None:
     """Look: the background choice and its preview, with the card beside them."""
     st.subheader(_("guided.steps.background.title"))
     form_col, preview_col = st.columns([1, 1])
     with form_col:
-        no_background = _("guided.greeting.no_background")
-        options = [no_background] + get_available_gifs()
-        current = st.session_state.get("guided_g_background", "")
-        index = options.index(current) if current in options else 0
+        none_label, video_label = _background_none_label(), _background_video_label()
+        gifs = get_available_gifs()
+        options = [none_label] + gifs + [video_label]
+        stored = st.session_state.get("guided_g_background", "")
+        if stored in gifs:
+            index = options.index(stored)
+        elif is_http_url(stored):
+            index = len(options) - 1
+        else:
+            index = 0  # no background, or a private one from a shared link
         chosen = st.selectbox(
             _("guided.greeting.background_label"),
             options=options,
             index=index,
             key="guided_g_background_select",
+            on_change=_on_background_select_change,
         )
-        background = "" if chosen == no_background else chosen
-        st.session_state.guided_g_background = background
-        if background:
-            st.image(os.path.join(APP_DIR, "gif", background), caption=background)
+        if chosen == video_label:
+            url = st.text_input(
+                _("guided.flow.video_url"),
+                value=stored if is_http_url(stored) else "",
+                key="guided_g_video_url_input",
+            )
+            status, message = components.check_background_url(url)
+            if status == "valid":
+                st.session_state.guided_g_background = url.strip()
+                st.success(message)
+            elif status == "invalid":
+                st.warning(message)
+        elif stored in gifs:
+            st.image(os.path.join(APP_DIR, "gif", stored), caption=stored)
     with preview_col:
         _render_stored_card_preview()
 
@@ -169,9 +203,11 @@ def _render_generate_step() -> None:
     background = st.session_state.get("guided_g_background", "")
     visible_message = st.session_state.get("guided_g_visible", "")
 
+    st.checkbox(_("guided.flow.all_sides"), key="guided_g_all_sides_input")
     url, png_bytes, _stats = components.build_greeting_qr(
         from_name, to_name, message, theme,
-        background=background, visible_message=visible_message, all_sides=False,
+        background=background, visible_message=visible_message,
+        all_sides=bool(st.session_state.get("guided_g_all_sides_input", False)),
     )
     _mark_generated()
     emoji = THEME_ICONS.get(theme) or "✉️"

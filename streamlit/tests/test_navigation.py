@@ -3,8 +3,8 @@ from utils.navigation import ALL_TABS, initial_tab, visible_tabs
 
 
 def test_all_tabs_and_visible_tabs():
-    assert ALL_TABS == ["demo", "create", "scan", "examples", "funnel", "batch", "about"]
-    assert visible_tabs(False) == ["demo", "create", "scan", "examples", "funnel", "about"]
+    assert ALL_TABS == ["demo", "scan", "examples", "funnel", "batch", "about"]
+    assert visible_tabs(False) == ["demo", "scan", "examples", "funnel", "about"]
     assert visible_tabs(True) == ALL_TABS
 
 
@@ -28,7 +28,9 @@ def test_hidden_and_unknown_values_are_skipped():
 def test_legacy_integer_indexes():
     hidden = visible_tabs(False)
     assert initial_tab({"_tab": "2"}, hidden) == "scan"
-    assert initial_tab({"tab": 1}, hidden) == "create"
+    assert initial_tab({"tab": 1}, hidden) == "demo"
+    assert initial_tab({"tab": "create"}, hidden) == "demo"
+    assert initial_tab({"_tab": "1"}, hidden) == "demo"
     assert initial_tab({"_tab": "99", "tab": "scan"}, hidden) == "scan"
     assert initial_tab({"_tab": "5", "tab": "scan"}, hidden) == "scan"
     assert initial_tab({"_tab": "5", "tab": "scan"}, visible_tabs(True)) == "batch"
@@ -36,3 +38,12 @@ def test_legacy_integer_indexes():
 
 def test_query_param_list_uses_first_value():
     assert initial_tab({"_tab": ["scan", "create"]}, visible_tabs(False)) == "scan"
+
+
+def test_from_or_message_opens_demo_before_remembered():
+    visible = visible_tabs(False)
+    assert initial_tab({"from": "A"}, visible, remembered="about") == "demo"
+    assert initial_tab({"message": "Hi"}, visible, remembered="about") == "demo"
+    assert initial_tab({"from": ["A"]}, visible, remembered="about") == "demo"
+    assert initial_tab({"from": "  "}, visible, remembered="about") == "about"
+    assert initial_tab({"_tab": "scan", "from": "A"}, visible) == "scan"

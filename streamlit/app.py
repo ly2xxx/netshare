@@ -18,7 +18,7 @@ import streamlit as st
 from config import THEME_ICONS, PAGE_CONFIG, CSS_STYLES
 
 # Import tab modules
-from tabs import create_tab, scan_tab, examples_tab, batch_tab, about_tab, view_page, demo_tab, funnel_tab
+from tabs import scan_tab, examples_tab, batch_tab, about_tab, view_page, demo_tab, funnel_tab
 
 # Import internationalization
 from i18n import init_language, get_text as _, get_language_selector
@@ -104,7 +104,6 @@ def main():
     # Tab labels by stable key; the Marketing Funnel tab always shows
     label_by_key = {
         "demo": _("app.tabs.demo"),
-        "create": _("app.tabs.create"),
         "scan": _("app.tabs.scan"),
         "examples": _("app.tabs.examples"),
         "funnel": "📈 Marketing Funnel",
@@ -127,7 +126,6 @@ def main():
     # Render by key, so a hidden Batch tab never shifts the others
     renderers = {
         "demo": demo_tab.render,
-        "create": create_tab.render,
         "scan": scan_tab.render,
         "examples": examples_tab.render,
         "funnel": funnel_tab.render,

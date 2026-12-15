@@ -354,7 +354,15 @@
     "guided.flow.back_to_greeting": "Back to writing a card",
     "guided.flow.counter": "{count} of 300 characters. Shorter messages make a code that is easier to scan.",
     "guided.flow.download": "Download QR code",
-    "guided.flow.phone_tip": "Test it with your phone camera before you send it"
+    "guided.flow.phone_tip": "Test it with your phone camera before you send it",
+    "guided.flow.background_rejected": "That background link was not used: {background}",
+    "guided.flow.use_video_link": "Use a video link",
+    "guided.flow.video_url": "Video URL",
+    "guided.flow.all_sides": "Print the label on all four sides",
+    "guided.flow.funnel_steps.content": "Content",
+    "guided.flow.funnel_steps.offer": "Offer",
+    "guided.flow.funnel_steps.branding": "Branding",
+    "guided.flow.funnel_steps.generate": "Get QR"
   },
   "zh": {
     "_comment_common": "=== 通用/共享翻译 ===",
@@ -711,6 +719,14 @@
     "guided.flow.back_to_greeting": "返回写贺卡",
     "guided.flow.counter": "{count} / 300 个字符。祝福越短，二维码越容易扫描。",
     "guided.flow.download": "下载二维码",
-    "guided.flow.phone_tip": "发送前请先用手机相机扫一扫试试"
+    "guided.flow.phone_tip": "发送前请先用手机相机扫一扫试试",
+    "guided.flow.background_rejected": "未使用该背景链接：{background}",
+    "guided.flow.use_video_link": "使用视频链接",
+    "guided.flow.video_url": "视频链接",
+    "guided.flow.all_sides": "在四边打印标签",
+    "guided.flow.funnel_steps.content": "内容",
+    "guided.flow.funnel_steps.offer": "优惠",
+    "guided.flow.funnel_steps.branding": "品牌",
+    "guided.flow.funnel_steps.generate": "生成二维码"
   }
 }

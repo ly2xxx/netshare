@@ -1,6 +1,6 @@
 # Security Hardening: status
 
-Design: [`docs/security-hardening.md`](../../docs/security-hardening.md) · Base branch: `main` · State: in progress
+Design: [`docs/security-hardening.md`](../../docs/security-hardening.md) · Base branch: `main` · State: complete
 
 Source: QA baseline 2026-12-15, `main` at `863b870`, 46/100. Expected: 64 after
 pieces 1-2 (the four high findings), 71 after piece 3 (all six).
@@ -9,7 +9,7 @@ pieces 1-2 (the four high findings), 71 after piece 3 (all six).
 | :-- | :-- | :-- | :-- | :-- |
 | 1: Lock down NetShare's folder management and paths | `003-security-hardening-piece-1-netshare-fold` | #28 | #32 | merged |
 | 2: Make greeting and funnel links safe to open | `004-security-hardening-piece-2-safe-greeting` | #34 | #38 | merged |
-| 3: Refuse blocked uploads and pin the QR script | | | | planned |
+| 3: Refuse blocked uploads and pin the QR script | `005-security-hardening-piece-3-blocked-uploa` | #40 | #43 | merged |
 
 Status is one of: `planned`, `building` (the run has started), `in review` (the
 pipeline's pull request is open), `merged`.
@@ -18,7 +18,7 @@ Merging: the user asked Claude to merge each pull request once its checks are gr
 
 ## Next
 
-Start piece 3.
+Nothing: all three pieces are merged. Run the closing checklist below, then a new QA run on `main`.
 
 ## Deviations and follow-ups
 
@@ -45,3 +45,23 @@ Start piece 3.
 - Closing checklist (piece 2): open a greeting link and a funnel link in a browser and
   check they still look right, including a funnel with a direct `.mp4` video and a
   CTA link.
+- Piece 3: the upload check sits after `os.path.basename(...)` and the empty/dot-file
+  check (the plan named `secure_filename`, which `upload_file` doesn't use). Ollama
+  (advisory): the SRI hash was not checked against what unpkg serves; the blocked-upload
+  test checks only the blocked name is absent.
+- Closing: on `main` at `8f14b2e`, `python -m pytest -q`: 91 passed. The Security
+  Guidance hook reports nothing on `netshare/app.py`, `streamlit/qr/display.py`,
+  `streamlit/tabs/view_page.py` or `streamlit/utils/safe_html.py`.
+
+## Closing checklist
+
+1. In a browser, open the Create tab's animated QR and confirm the QR draws (not the
+   "animation failed" message). If it fails, the SRI hash doesn't match what unpkg
+   serves: check the browser console for an integrity error.
+2. On the host computer, open NetShare in the browser it opens: Manage Shared Folders
+   shows. From a phone on the same WiFi: it doesn't, and folders still browse and
+   download; an upload of a `.exe` is refused.
+3. Open a greeting link and a funnel link (with an `.mp4` video and a CTA link) in a
+   browser and check they still look right.
+4. Run `/sdlc-github:sdlc-github-qa netshare` on `main` to measure the new baseline
+   (expected 71 if nothing else changed).

@@ -11,6 +11,86 @@ from config import THEME_COLORS
 from i18n import get_text as _
 
 
+# The examples, in order. Text fields are translation keys, read at render time;
+# backgrounds come from the app's own gif/ and keep/ pool (marketing keeps its video link).
+EXAMPLES: tuple[dict, ...] = (
+    {
+        "key": "christmas",
+        "title": "examples_tab.christmas.title",
+        "from": "examples_tab.christmas.from",
+        "to": "examples_tab.christmas.to",
+        "message": "examples_tab.christmas.message",
+        "theme": "snowflake",
+        "background": "Christmas-Animation1.gif",
+        "all_sides": False,
+    },
+    {
+        "key": "newyear",
+        "title": "examples_tab.newyear.title",
+        "from": "examples_tab.newyear.from",
+        "to": "examples_tab.newyear.to",
+        "message": "examples_tab.newyear.message",
+        "theme": "fireworks",
+        "background": "NewYear-Animation2.gif",
+        "all_sides": False,
+    },
+    {
+        "key": "wedding",
+        "title": "examples_tab.wedding.title",
+        "from": "examples_tab.wedding.from",
+        "to": "examples_tab.wedding.to",
+        "message": "examples_tab.wedding.message",
+        "theme": "champagne",
+        "background": "letter-background-design-01.jpg",
+        "all_sides": False,
+    },
+    {
+        "key": "farewell",
+        "title": "examples_tab.farewell.title",
+        "from": "examples_tab.farewell.from",
+        "to": "examples_tab.farewell.to",
+        "message": "examples_tab.farewell.message",
+        "visible_message": "examples_tab.farewell.visible_message",
+        "theme": "farewell",
+        "background": "Valentine-Animation2.jpg",
+        "all_sides": False,
+    },
+    {
+        "key": "valentine",
+        "title": "examples_tab.valentine.title",
+        "from": "examples_tab.valentine.from",
+        "to": "examples_tab.valentine.to",
+        "message": "examples_tab.valentine.message",
+        "visible_message": "examples_tab.valentine.visible_message",
+        "theme": "valentine",
+        "background": "Valentine-Animation1.jpg",
+        "all_sides": False,
+    },
+    {
+        "key": "marketing",
+        "title": "examples_tab.marketing.title",
+        "from": "examples_tab.marketing.from",
+        "to": "examples_tab.marketing.to",
+        "message": "examples_tab.marketing.message",
+        "visible_message": "examples_tab.marketing.visible_message",
+        "theme": "lights",
+        "background": "https://youtu.be/dQw4w9WgXcQ",
+        "all_sides": False,
+    },
+    {
+        "key": "mission",
+        "title": "examples_tab.mission.title",
+        "from": "examples_tab.mission.from",
+        "to": "examples_tab.mission.to",
+        "message": "examples_tab.mission.message",
+        "visible_message": "examples_tab.mission.visible_message",
+        "theme": "burn_after_read",
+        "background": "",
+        "all_sides": True,
+    },
+)
+
+
 def render() -> None:
     """Tab showing example greetings"""
     st.markdown(f'<div class="main-header"><h1>{_("examples_tab.header")}</h1></div>',

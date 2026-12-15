@@ -66,6 +66,8 @@ def _remember_tab() -> None:
         return
     st.session_state.main_tab_key = active_key
     st.query_params["tab"] = active_key
+    if "_tab" in st.query_params:
+        del st.query_params["_tab"]
 
 
 def main():

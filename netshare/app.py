@@ -587,6 +587,11 @@ def upload_file(folder_index, subpath=''):
                 'message': 'Invalid filename'
             }), 400
 
+        # Refuse the file types NetShare refuses to serve (SecurityConfig.BLOCKED_EXTENSIONS)
+        if not is_allowed_file(filename):
+            app.logger.warning("Blocked upload of disallowed file type: %s", filename)
+            return jsonify({"success": False, "message": "File type not allowed"}), 403
+
         # Build target file path
         target_file_path = os.path.join(target_dir, filename)
 

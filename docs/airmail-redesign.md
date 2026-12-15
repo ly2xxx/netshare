@@ -210,6 +210,19 @@ Piece 3 (PR #66):
   navigation row; `demo_tab._start_over` keeps the path and `guided_prefilled`
   and restores the seasonal sender.
 
+Piece 4 (PR #73):
+- `view_page.render()`, greeting branch: one centred `card_html` card (raw
+  decoded values; `.qg-card` is 36rem wide) and a tertiary "Write your own
+  card" (`view_write_own_card`); the twelve random styles are gone.
+- `.letter-container` is stationery in `CSS_STYLES` and in the background
+  frame's inline style (which loads the bundled fonts from
+  `app/static/fonts/`); the dark overlay stays.
+- Scan tab: `st.title`.
+- Send leaves out a link background that `check_background_url` rejects (and
+  says so); Look names a private background.
+
+The epic is complete.
+
 ## Piece 1: Airmail look and working tab links
 
 The whole app takes on the airmail look, and links such as `?tab=scan` open

@@ -1,6 +1,6 @@
 # Airmail Redesign: status
 
-Design: [`docs/airmail-redesign.md`](../../docs/airmail-redesign.md) · Base branch: `main` · State: in progress
+Design: [`docs/airmail-redesign.md`](../../docs/airmail-redesign.md) · Base branch: `main` · State: complete
 
 Visual reference: [`docs/airmail-redesign/`](../../docs/airmail-redesign/) (prototype and screenshots).
 
@@ -9,7 +9,7 @@ Visual reference: [`docs/airmail-redesign/`](../../docs/airmail-redesign/) (prot
 | 1: Airmail look and working tab links | `006-airmail-redesign-piece-1-airmail-look` | #46 | #50 | merged |
 | 2: Write a card in four named steps | `007-airmail-redesign-piece-2-write-a` | #52, #54 (re-plan) | #59 | merged |
 | 3: One way to write a card | `008-airmail-redesign-piece-3-one-way` | #61 | #66 | merged |
-| 4: The card your recipient opens | | | | planned |
+| 4: The card your recipient opens | `009-airmail-redesign-piece-4-the-card` | #68 | #73 | merged |
 
 Status is one of: `planned`, `building` (the run has started), `in review` (the
 pipeline's pull request is open), `merged`.
@@ -18,7 +18,19 @@ Merging: the user asked Claude to merge each pull request once its checks are gr
 
 ## Next
 
-Start piece 4.
+Nothing: all four pieces are merged. On main after #73 the suite passes (156
+tests), and the closing checks were run in the app (Streamlit 1.68.0,
+Playwright, phone width 390 px):
+- Tab links: no parameter, `?tab=create`, `?from=Ann&message=Hi` → Write a
+  card; `?tab=scan`, `?_tab=2` → Scan; `?tab=examples` → Examples.
+- Fonts: both bundled faces load (`document.fonts.check`).
+- The four steps reach Send with the stamp and download; the recipient view
+  (`?tab=view&...`) shows one airmail card.
+- Screenshots: `docs/airmail-redesign/final-send-phone.png`,
+  `final-recipient-phone.png`.
+
+Still for a person: look at it on a real phone, and judge the long stack of
+theme tiles on narrow screens.
 
 ## Deviations and follow-ups
 
@@ -59,3 +71,17 @@ Start piece 4.
   option and the funnel stepper were checked by hand (Playwright). Seen, not
   changed: the funnel warning names raw field keys ("landing_url"), and the
   page title reads "Write a card" on the funnel path.
+- Piece 4 build: greeting links use `f`/`t`/`m`/`th` (the plan guessed
+  `from`/...); the letter keeps its "To:/From:" markup; `.with-background` sets
+  `background-color` (the shorthand would drop the image); private means "in
+  `keep/` and not a public gif" (the folders share files); the Look option order
+  stays as piece 3 built it.
+- Piece 4 review (advisory, "meets with concerns"): the rejected-link test
+  mocks `check_background_url` (its real "invalid" status is covered by
+  `test_background_url.py`); shared gif names get no private caption (they show
+  in the selectbox); the Scan letter check is a source check.
+- Follow-ups outside this epic: the Examples and Marketing Funnel tabs still use
+  the `main-header` block; the funnel warning shows raw field keys; the page
+  title reads "Write a card" on the funnel path; a pre-existing script in
+  `i18n` (`detected_locale`) logs a browser error when it tries to set the
+  page URL from inside its frame.

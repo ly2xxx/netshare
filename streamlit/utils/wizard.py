@@ -6,7 +6,7 @@ so tests can pass a plain dict) and never imports streamlit.
 """
 
 import re
-from typing import Any, List, Mapping, MutableMapping, Tuple
+from typing import Any, List, Mapping, MutableMapping, Sequence, Tuple
 
 GREETING_STEPS = ["theme", "background", "message", "generate"]
 FUNNEL_STEPS = ["content", "offer", "branding", "generate"]
@@ -90,3 +90,55 @@ def missing_funnel_fields(fields: Mapping[str, Any]) -> List[str]:
         elif value is None or not str(value).strip():
             missing.append(name)
     return missing
+
+
+_PREFILL_KEYS = ("from", "to", "message", "url", "theme", "background")
+
+
+def _param_text(params: Mapping, key: str) -> str:
+    """A query value as trimmed text: the first item of a list, "" when absent."""
+    value = params.get(key)
+    if isinstance(value, (list, tuple)):
+        value = value[0] if value else None
+    if value is None:
+        return ""
+    return str(value).strip()
+
+
+def prefill_from_params(
+    state: MutableMapping[str, Any],
+    params: Mapping,
+    gifs: Sequence[str],
+    kept: Sequence[str],
+) -> List[str]:
+    """Fill the greeting from a shared link's parameters, once, and open Words.
+
+    ``from``, ``to``, ``theme`` and ``message`` (with ``url`` on a new line)
+    set their guided_g_ field when present. ``background`` is used when it is a
+    gif in ``gifs``, a private name in ``kept`` or an http(s) URL; otherwise it
+    is left out and a warning is returned. Later calls do nothing.
+    """
+    if state.get("guided_prefilled"):
+        return []
+    values = {key: _param_text(params, key) for key in _PREFILL_KEYS}
+    if not any(values.values()):
+        return []
+
+    warnings: List[str] = []
+    for key, field in (("from", "guided_g_from"), ("to", "guided_g_to"), ("theme", "guided_g_theme")):
+        if values[key]:
+            state[field] = values[key]
+    if values["message"]:
+        state["guided_g_message"] = values["message"] + ("\n" + values["url"] if values["url"] else "")
+    background = values["background"]
+    if background:
+        if background in gifs or background in kept or is_http_url(background):
+            state["guided_g_background"] = background
+        else:
+            # Imported here so the module itself stays free of streamlit
+            from i18n import get_text as _
+
+            warnings.append(_("guided.flow.background_rejected").format(background=background))
+    state["guided_prefilled"] = True
+    state["guided_step"] = 2
+    return warnings

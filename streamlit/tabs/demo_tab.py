@@ -9,6 +9,7 @@ import streamlit as st
 
 from i18n import get_text as _
 from tabs import guided_funnel, guided_greeting
+from utils.file_utils import get_available_backgrounds, get_available_gifs
 from utils.stationery import stepper_html
 from utils.wizard import (
     FUNNEL_STEPS,
@@ -17,6 +18,7 @@ from utils.wizard import (
     go_next,
     missing_funnel_fields,
     missing_greeting_fields,
+    prefill_from_params,
     progress_fraction,
     reset_guided,
 )
@@ -157,6 +159,12 @@ def render() -> None:
 
     if not st.session_state.get("guided_path"):
         _start_greeting()
+    if st.session_state.get("guided_path") == "greeting":
+        # A shared link (?from=...&message=...) fills the card once and opens Words
+        for warning in prefill_from_params(
+            st.session_state, st.query_params, get_available_gifs(), get_available_backgrounds()
+        ):
+            st.warning(warning)
 
     if st.session_state.get("guided_path") == "funnel":
         _render_funnel_path()

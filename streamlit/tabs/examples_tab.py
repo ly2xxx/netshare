@@ -1,15 +1,19 @@
 """
 Examples Tab
-Displays example greeting configurations and their QR codes
+Seven sample greetings: each opens to its letter (with its background) beside
+its QR stamp and a download that plays back through Scan QR Code.
 """
 
-import streamlit as st
-from greeting_formats import create_holiday_greeting, encode_greeting_to_url
-from qr.generator import generate_qr_code
-from qr.display import display_qr_with_protection
-from config import THEME_COLORS
-from i18n import get_text as _
+from datetime import date
 
+import streamlit as st
+
+from config import THEME_ICONS
+from i18n import get_text as _
+from qr.display import display_greeting_letter
+from tabs.components import build_greeting_qr
+from utils.download_tracker import log_download
+from utils.stationery import stamp_html
 
 # The examples, in order. Text fields are translation keys, read at render time;
 # backgrounds come from the app's own gif/ and keep/ pool (marketing keeps its video link).
@@ -92,105 +96,73 @@ EXAMPLES: tuple[dict, ...] = (
 
 
 def render() -> None:
-    """Tab showing example greetings"""
-    st.markdown(f'<div class="main-header"><h1>{_("examples_tab.header")}</h1></div>',
-                unsafe_allow_html=True)
-
+    """The examples, each built only while its expander is open."""
+    st.title(_("examples_tab.header"))
     st.write(_("examples_tab.intro"))
+    today = date.today().isoformat()
 
-    examples = [
-        {
-            "title": _("examples_tab.christmas.title"),
-            "from": _("examples_tab.christmas.from"),
-            "to": _("examples_tab.christmas.to"),
-            "theme": "snowflake",
-            "message": _("examples_tab.christmas.message")
-        },
-        {
-            "title": _("examples_tab.newyear.title"),
-            "from": _("examples_tab.newyear.from"),
-            "to": _("examples_tab.newyear.to"),
-            "theme": "fireworks",
-            "message": _("examples_tab.newyear.message")
-        },
-        {
-            "title": _("examples_tab.wedding.title"),
-            "from": _("examples_tab.wedding.from"),
-            "to": _("examples_tab.wedding.to"),
-            "theme": "champagne",
-            "message": _("examples_tab.wedding.message")
-        },
-        {
-            "title": _("examples_tab.farewell.title"),
-            "from": _("examples_tab.farewell.from"),
-            "to": _("examples_tab.farewell.to"),
-            "theme": "farewell",
-            "message": _("examples_tab.farewell.message"),
-            "visible_message": _("examples_tab.farewell.visible_message")
-        },
-        {
-            "title": _("examples_tab.valentine.title"),
-            "from": _("examples_tab.valentine.from"),
-            "to": _("examples_tab.valentine.to"),
-            "theme": "valentine",
-            "message": _("examples_tab.valentine.message"),
-            "visible_message": _("examples_tab.valentine.visible_message")
-        },
-        {
-            "title": _("examples_tab.marketing.title"),
-            "from": _("examples_tab.marketing.from"),
-            "to": _("examples_tab.marketing.to"),
-            "theme": "lights",
-            "message": _("examples_tab.marketing.message"),
-            "visible_message": _("examples_tab.marketing.visible_message"),
-            "background": "https://youtu.be/dQw4w9WgXcQ"
-        },
-        {
-            "title": _("examples_tab.mission.title"),
-            "from": _("examples_tab.mission.from"),
-            "to": _("examples_tab.mission.to"),
-            "theme": "burn_after_read",
-            "message": _("examples_tab.mission.message"),
-            "visible_message": _("examples_tab.mission.visible_message"),
-            "all_sides": True
-        }
-    ]
+    for example in EXAMPLES:
+        key = example["key"]
+        with st.expander(
+            _(example["title"]),
+            key=f"examples_open_{key}",
+            on_change="rerun",
+        ) as expander:
+            # app.py renders every tab on every rerun and backgrounds are
+            # embedded, so a closed example builds nothing
+            if not expander.open:
+                continue
 
-    for example in examples:
-        with st.expander(example["title"]):
-            col1, col2 = st.columns([1, 1])
+            from_name = _(example["from"])
+            to_name = _(example["to"])
+            message = _(example["message"])
+            visible_message = (
+                _(example["visible_message"])
+                if "visible_message" in example
+                else ""
+            )
+            theme = example["theme"]
+            background = example["background"]
 
-            with col1:
-                st.write(f"**{_('common.labels.from')}:** {example['from']}")
-                st.write(f"**{_('common.labels.to')}:** {example['to']}")
-                st.write(f"**{_('create_tab.step1.title').replace('### ', '').replace('Step 1: Choose Your ', '').replace('步骤 1：选择您的', '')}:** {example['theme']}")
-                st.markdown("---")
-                st.write(example['message'])
+            _url, png, _stats = build_greeting_qr(
+                from_name=from_name,
+                to_name=to_name,
+                message=message,
+                theme=theme,
+                background=background,
+                visible_message=visible_message,
+                all_sides=example["all_sides"],
+            )
 
-            with col2:
-                # Generate QR for example
-                greeting = create_holiday_greeting(
-                    from_name=example['from'],
-                    to_name=example['to'],
-                    message=example['message'],
-                    theme=example['theme']
+            left, right = st.columns([1, 1])
+
+            with left:
+                display_greeting_letter(
+                    {
+                        "to": to_name,
+                        "from": from_name,
+                        "message": message,
+                        "theme": theme,
+                        "background": background,
+                        "created": today,
+                    }
                 )
-                # Use URL encoding for QR code
-                greeting_url = encode_greeting_to_url(greeting)
-                visible_msg = example.get('visible_message', None)
 
-                # Get all_sides parameter from example (defaults to False)
-                all_sides = example.get('all_sides', False)
-
-                # Get theme colors for colorized QR code
-                theme_colors = THEME_COLORS.get(example['theme'], THEME_COLORS['general'])
-
-                qr_img = generate_qr_code(
-                    greeting_url,
-                    theme=example['theme'],
-                    visible_message=visible_msg,
-                    all_sides=all_sides,
-                    module_color=theme_colors['module'],
-                    position_ring_color=theme_colors['ring']
+            with right:
+                emoji = THEME_ICONS.get(theme) or "✉️"
+                st.markdown(
+                    stamp_html(png, to_name, emoji, today),
+                    unsafe_allow_html=True,
                 )
-                display_qr_with_protection(qr_img, caption=_("display.qr_preview"), width=None)
+                file_name = f"example-{key}.png"
+                st.download_button(
+                    _("examples_tab.download"),
+                    data=png,
+                    file_name=file_name,
+                    mime="image/png",
+                    key=f"examples_download_{key}",
+                    type="secondary",
+                    on_click=log_download,
+                    args=(file_name,),
+                )
+                st.caption(_("examples_tab.scan_tip"))

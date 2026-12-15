@@ -112,6 +112,27 @@ Piece 1 (PR #19):
   `at.get("progress")[0].proto.value` (a percentage). AppTest session state
   can't be iterated: check keys by name with `in`.
 
+Piece 2 (PR #25, and #26 for capitalised URL schemes):
+- `streamlit/utils/wizard.py`: `FUNNEL_STEPS`, `is_http_url` (any letter
+  case), `missing_funnel_fields`.
+- `streamlit/tabs/funnel_tab.py`: module-level `theme_options` and
+  `render_funnel_result(funnel_data, visible_message)`, called by the tab.
+- `streamlit/tabs/guided_funnel.py`: `render_step(step)` over ten
+  `guided_f_*` fields; the generate step calls `render_funnel_result`.
+- `streamlit/tabs/demo_tab.py`: the chooser starts either path;
+  `_render_funnel_path()` runs the funnel with Back / Next / Start over.
+- `streamlit/tabs/guided_greeting.py`: From/To escaped in the preview, HTML
+  stripped inside the message box (`_strip_message_html`), translated theme
+  help (`guided.greeting.theme_help`).
+- Tests: `test_guided_funnel.py`, `test_funnel_tab.py`, and additions to
+  `test_wizard.py` and `test_guided_greeting.py`.
+
+The epic is complete. Later epics built on it: the Airmail redesign
+(`docs/airmail-redesign.md`) renamed the tab "✉️ Write a card", removed the
+Create Greeting tab and reshaped the guided greeting; Security hardening
+(`docs/security-hardening.md`) escapes greeting and funnel links on the
+recipient's side.
+
 ## Piece 1: Get Started tab with the guided greeting
 
 The first tab is renamed **🚀 Get Started**; the visitor chooses a path and is

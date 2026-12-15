@@ -4,7 +4,7 @@ Design: [`docs/recipient-and-stamp.md`](../../docs/recipient-and-stamp.md) · Ba
 
 | Piece | Feature | Issue | Pull request | Status |
 | :-- | :-- | :-- | :-- | :-- |
-| 1: The recipient sees the background | | | | planned |
+| 1: The recipient sees the background | `011-recipient-card-piece-1-recipient-sees` | #84 | #86 | merged |
 | 2: Download the stamp | | | | planned |
 
 Status is one of: `planned`, `building` (the run has started), `in review` (the
@@ -15,8 +15,10 @@ once its checks are green, because they are away.
 
 ## Next
 
-Merge the design, then start piece 1.
+Start piece 2.
 
 ## Deviations and follow-ups
 
-None yet.
+- Piece 1: no deviations.
+  - Review concerns (advisory): a test checks the button's English label, and the `"B"` check in the srcdoc can pass by chance.
+  - Follow-up: the letter frame is a fixed 600px, so a short letter leaves a gap above "Write your own card" on a phone.

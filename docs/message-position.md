@@ -109,6 +109,13 @@ exactly.
   `<div class="letter-space" style="flex-grow: 100-Y"></div>`, the footer, then
   the icon. A local image adds `aspect-ratio: W / H` to the container style.
   Tests: `streamlit/tests/test_letter_position.py` (14).
+- **Piece 2** (#107): links carry `wy` (1–100) and `wa` (`l`/`r`), written
+  only when not the default; `create_holiday_greeting` and `build_greeting_qr`
+  take `text_y`/`text_align`. The Send step shows `guided_g_text_y_input`
+  (slider, step 5) and `guided_g_text_align_input` (segmented control) only
+  with a background. Tests: `test_message_position_link.py` (10),
+  `test_message_position_builder.py` (2), `test_guided_message_position.py` (4).
+  The epic is complete.
 
 ## Piece 1: Words clear of the picture
 

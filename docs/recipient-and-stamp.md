@@ -93,7 +93,11 @@ exactly.
 
 ## Done
 
-Nothing yet.
+Piece 1 (#86):
+- `tabs/view_page.py` imports `display_greeting_letter`. A greeting link with
+  a non-empty `bg` draws that letter, in one iframe. Without `bg` it draws the
+  `card_html` card as before. `view_write_own_card` follows in both cases.
+- Tests are in `tests/test_view_page_background.py`.
 
 ## Piece 1: The recipient sees the background
 

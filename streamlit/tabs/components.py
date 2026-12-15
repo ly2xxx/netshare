@@ -6,7 +6,7 @@ Contains reusable UI elements and workflows
 import streamlit as st
 import io
 from datetime import datetime
-from typing import Optional
+from typing import Optional, Tuple
 
 # Import internationalization
 from i18n import get_text as _
@@ -162,6 +162,39 @@ def validate_custom_url_callback() -> None:
         st.session_state.custom_url_validation_message = _("components.video_validation.error")
 
 
+def build_greeting_qr(
+    from_name: str,
+    to_name: str,
+    message: str,
+    theme: str,
+    background: str = "",
+    visible_message: str = "",
+    all_sides: bool = False,
+) -> Tuple[str, bytes, dict]:
+    """The greeting's URL, its QR code as PNG bytes, and the URL's QR stats."""
+    greeting = create_holiday_greeting(
+        from_name=from_name,
+        to_name=to_name,
+        message=message,
+        theme=theme,
+        background=background
+    )
+    greeting_url = encode_greeting_to_url(greeting)
+    stats = get_greeting_stats(greeting_url)
+    theme_colors = THEME_COLORS.get(theme, {"module": "#1f77b4", "ring": "#ff7f0e"})
+    qr_img = generate_qr_code(
+        greeting_url,
+        theme=theme,
+        visible_message=visible_message,
+        all_sides=all_sides,
+        module_color=theme_colors["module"],
+        position_ring_color=theme_colors["ring"]
+    )
+    buf = io.BytesIO()
+    qr_img.save(buf, format='PNG')
+    return greeting_url, buf.getvalue(), stats
+
+
 def render_qr_generation_flow(
     from_name: str,
     to_name: str,
@@ -208,20 +241,11 @@ def render_qr_generation_flow(
     if warning_text:
         st.warning(warning_text)
 
-    # 1. Create greeting data
-    greeting = create_holiday_greeting(
-        from_name=from_name,
-        to_name=to_name,
-        message=message,
-        theme=theme,
-        background=background
+    # 1-3. Greeting data, its URL and stats
+    greeting_url, _png, stats = build_greeting_qr(
+        from_name, to_name, message, theme,
+        background=background, visible_message=visible_message, all_sides=all_sides,
     )
-
-    # 2. Encode greeting as URL (for mobile scanning)
-    greeting_url = encode_greeting_to_url(greeting)
-
-    # 3. Get statistics based on URL length
-    stats = get_greeting_stats(greeting_url)
 
     # 4. Determine animation and colors
     final_animation = animation_type if animation_type is not None else THEME_ANIMATIONS.get(theme, "MaterializeIn")

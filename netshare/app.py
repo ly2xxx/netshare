@@ -98,11 +98,17 @@ def is_safe_path(base_path, target_path):
     """Verify that target_path is within base_path (prevents path traversal)"""
     base_path = os.path.abspath(base_path)
     target_path = os.path.abspath(target_path)
-    
-    # Check if target is within base
-    if not target_path.startswith(base_path):
+
+    # Check if the target's real path (symlinks resolved) is the base or below it
+    base_real = os.path.realpath(base_path)
+    target_real = os.path.realpath(target_path)
+    try:
+        if os.path.commonpath([base_real, target_real]) != base_real:
+            return False
+    except ValueError:
+        # e.g. paths on different Windows drives
         return False
-    
+
     # Check path depth
     relative_path = os.path.relpath(target_path, base_path)
     depth = len(Path(relative_path).parts)

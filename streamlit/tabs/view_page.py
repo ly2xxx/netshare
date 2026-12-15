@@ -7,6 +7,7 @@ import streamlit as st
 from greeting_formats import decode_greeting_from_url
 from config import THEME_ICONS
 from i18n import get_text as _
+from utils.safe_html import escape_text, safe_link
 import random
 
 
@@ -331,16 +332,16 @@ def render() -> None:
     # Display the greeting
     st.markdown('<div class="mobile-greeting-container">', unsafe_allow_html=True)
 
-    # The message (main content) - use random greeting style
-    message = greeting.get("message", "")
-    from_name = greeting.get("from", "")
+    # The message (main content) - use random greeting style.
+    # Both come from the link, so they are escaped once here.
+    message = escape_text(greeting.get("message", ""))
+    from_name = escape_text(greeting.get("from", ""))
     
     # Generate styled greeting HTML
     greeting_html = get_random_greeting_style(message, from_name, theme_emoji)
     st.markdown(greeting_html, unsafe_allow_html=True)
 
     # From attribution (subtle)
-    from_name = greeting.get("from", "")
     if from_name:
         st.markdown(f'<div class="greeting-from">{_("view_page.from", name=from_name)}</div>', unsafe_allow_html=True)
 
@@ -366,14 +367,15 @@ def render_funnel_view(params: dict) -> None:
     import streamlit.components.v1 as components
     
     # Extract funnel parameters (using compact names)
-    headline = params.get("fh", "Special Offer")
+    # Every value comes from the link: text is escaped, the CTA link is http(s) only
+    headline = escape_text(params.get("fh", "Special Offer"))
     offer_text = params.get("m", "")
-    cta_text = params.get("fc", "Learn More")
-    cta_url = params.get("fu", "#")
-    promo_code = params.get("fp", "")
-    urgency = params.get("fg", "")
+    cta_text = escape_text(params.get("fc", "Learn More"))
+    cta_url = safe_link(params.get("fu", ""))
+    promo_code = escape_text(params.get("fp", ""))
+    urgency = escape_text(params.get("fg", ""))
     video_url = params.get("bg", "")
-    brand_name = params.get("f", "")
+    brand_name = escape_text(params.get("f", ""))
     theme = params.get("th", "fireworks")
     
     embed_url = convert_to_embed_url(video_url) if video_url else None
@@ -540,7 +542,7 @@ def render_funnel_view(params: dict) -> None:
             video_html = f'''
             <div class="funnel-video">
                 <video autoplay muted loop playsinline>
-                    <source src="{embed_url}" type="video/mp4">
+                    <source src="{escape_text(embed_url)}" type="video/mp4">
                 </video>
             </div>
             '''
@@ -555,10 +557,10 @@ def render_funnel_view(params: dict) -> None:
         if line.startswith('✓') or line.startswith('•') or line.startswith('-'):
             # It's a benefit bullet
             benefit_text = line.lstrip('✓•- ').strip()
-            benefits_html += f'<div class="funnel-benefit">{benefit_text}</div>'
+            benefits_html += f'<div class="funnel-benefit">{escape_text(benefit_text)}</div>'
         elif line:
             # Regular offer text
-            main_offer.append(line)
+            main_offer.append(escape_text(line))
     
     main_offer_text = '<br>'.join(main_offer)
     

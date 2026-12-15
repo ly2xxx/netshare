@@ -18,8 +18,10 @@ def _run():
 
 
 def _open_funnel():
+    """The first tab opens on the card; the tertiary funnel entry switches path."""
     at = _run()
     at.button(key="guided_choose_funnel_btn").click().run(timeout=30)
+    assert "guided_choose_greeting_btn" in _keys(at)
     return at
 
 
@@ -135,8 +137,11 @@ def test_back_next_and_start_over_clear_guided_funnel_keys():
     _set(at, "guided_f_video_url_input", "https://example.com/v.mp4")
     at.button(key="guided_start_over_btn").click().run(timeout=30)
     assert not at.exception
-    assert [k for k in FUNNEL_KEYS + ["guided_path", "guided_step"] if k in at.session_state] == []
+    assert [k for k in FUNNEL_KEYS if k in at.session_state] == []
     assert at.session_state["unrelated_key"] == "keep"
+    # With no path left, the tab opens on the card again, at its first step
+    assert at.session_state["guided_path"] == "greeting"
+    assert at.session_state["guided_step"] == 0
     assert "guided_choose_funnel_btn" in _keys(at)
 
 

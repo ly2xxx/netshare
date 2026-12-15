@@ -98,11 +98,17 @@ def is_safe_path(base_path, target_path):
     """Verify that target_path is within base_path (prevents path traversal)"""
     base_path = os.path.abspath(base_path)
     target_path = os.path.abspath(target_path)
-    
-    # Check if target is within base
-    if not target_path.startswith(base_path):
+
+    # Check if the target's real path (symlinks resolved) is the base or below it
+    base_real = os.path.realpath(base_path)
+    target_real = os.path.realpath(target_path)
+    try:
+        if os.path.commonpath([base_real, target_real]) != base_real:
+            return False
+    except ValueError:
+        # e.g. paths on different Windows drives
         return False
-    
+
     # Check path depth
     relative_path = os.path.relpath(target_path, base_path)
     depth = len(Path(relative_path).parts)
@@ -111,6 +117,33 @@ def is_safe_path(base_path, target_path):
         return False
     
     return True
+
+
+def is_host_request() -> bool:
+    """True when the request comes from the host computer itself.
+
+    The host is loopback, or this machine's LAN address: the browser that
+    start_server opens uses the LAN address.
+    """
+    remote_addr = request.remote_addr
+    if not remote_addr:
+        return False
+    return remote_addr in ("127.0.0.1", "::1", "::ffff:127.0.0.1", get_local_ip())
+
+
+def host_only(f):
+    """Allow the decorated view only for requests from the host computer"""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if not is_host_request():
+            app.logger.warning("Blocked folder management request from non-host address: %s", request.remote_addr)
+            return jsonify({
+                "success": False,
+                "message": "Folder management is only allowed from the host computer"
+            }), 403
+        return f(*args, **kwargs)
+
+    return decorated_function
 
 
 def is_allowed_file(filename):
@@ -400,7 +433,8 @@ def index():
     
     return render_template('index.html', 
                          folders=folders,
-                         server_url=f"http://{get_local_ip()}:{config.server_port}")
+                         server_url=f"http://{get_local_ip()}:{config.server_port}",
+                         can_manage=is_host_request())
 
 
 @app.route('/browse/<int:folder_index>')
@@ -660,6 +694,7 @@ def get_qr_code():
 
 @app.route('/api/browse-filesystem')
 @rate_limit
+@host_only
 def api_browse_filesystem():
     """Browse server filesystem for folder selection"""
     try:
@@ -703,6 +738,7 @@ def api_browse_filesystem():
 
 @app.route('/api/folders', methods=['POST'])
 @rate_limit
+@host_only
 def api_add_folder():
     """Add a new shared folder"""
     try:
@@ -753,6 +789,7 @@ def api_add_folder():
 
 @app.route('/api/folders/<int:folder_index>', methods=['DELETE'])
 @rate_limit
+@host_only
 def api_remove_folder(folder_index):
     """Remove a shared folder by index"""
     try:

@@ -89,6 +89,8 @@ def build_greeting_qr(
     background: str = "",
     visible_message: str = "",
     all_sides: bool = False,
+    text_y: int = 0,
+    text_align: str = "center",
 ) -> Tuple[str, bytes, dict]:
     """The greeting's URL, its QR code as PNG bytes, and the URL's QR stats."""
     greeting = create_holiday_greeting(
@@ -96,7 +98,9 @@ def build_greeting_qr(
         to_name=to_name,
         message=message,
         theme=theme,
-        background=background
+        background=background,
+        text_y=text_y,
+        text_align=text_align,
     )
     greeting_url = encode_greeting_to_url(greeting)
     stats = get_greeting_stats(greeting_url)

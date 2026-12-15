@@ -175,7 +175,7 @@ CSS_STYLES = """
     .qg-steps li.now .n { border-color: var(--postbox); background: var(--postbox); color: var(--paper); }
 
     /* Card: paper with a thin airmail-stripe edge */
-    .qg-card { padding: 6px; border-radius: 6px; max-width: 34rem;
+    .qg-card { padding: 6px; border-radius: 6px; max-width: 36rem; margin-left: auto; margin-right: auto;
         background-color: var(--paper);
         background-image: repeating-linear-gradient(-45deg, var(--postbox) 0 12px, var(--paper) 12px 20px, var(--airmail) 20px 32px, var(--paper) 32px 40px);
         box-shadow: 0 1px 2px rgba(29, 43, 79, .12), 0 8px 24px rgba(29, 43, 79, .08); }

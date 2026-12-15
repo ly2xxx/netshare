@@ -7,7 +7,7 @@ Visual reference: [`docs/airmail-redesign/`](../../docs/airmail-redesign/) (prot
 | Piece | Feature | Issue | Pull request | Status |
 | :-- | :-- | :-- | :-- | :-- |
 | 1: Airmail look and working tab links | `006-airmail-redesign-piece-1-airmail-look` | #46 | #50 | merged |
-| 2: Write a card in four named steps | | | | planned |
+| 2: Write a card in four named steps | `007-airmail-redesign-piece-2-write-a` | #52, #54 (re-plan) | #59 | merged |
 | 3: One way to write a card | | | | planned |
 | 4: The card your recipient opens | | | | planned |
 
@@ -18,7 +18,7 @@ Merging: the user asked Claude to merge each pull request once its checks are gr
 
 ## Next
 
-Start piece 2.
+Start piece 3.
 
 ## Deviations and follow-ups
 
@@ -32,3 +32,18 @@ Start piece 2.
 - Piece 1: tab switching, deep links and font loading were checked by hand in
   the running app (Playwright); the tests only read `app.py`'s source. A person
   should still look at the new look on a phone.
+- Piece 2: the first plan built the steps in `demo_tab.py`'s dead code with the
+  wrong session keys; the design's facts were clarified (#53) and the feature
+  re-planned (#54) before any build.
+- Piece 2 build: the three `guided.flow` keys used by phases 3 and 4 were added
+  in phase 2 (the only phase with `translations.json`); `guided.header` also
+  became "✉️ Write a card"; tile labels are the translated names alone (they
+  already start with the emoji); the Words step's duplicate warning went.
+- Piece 2 review (advisory, "meets with concerns"):
+  `render_qr_generation_flow` still builds the QR a second time for its own
+  display (it goes with the Create tab in piece 3); an unused `emoji` in
+  `_render_theme_step` and a weak Start over assertion (both moved into piece
+  3); the review saw a truncated diff.
+- Piece 2: the four steps were checked by hand at 1280 and 390 px wide
+  (Playwright). On a phone the ten theme tiles stack one per row, which is
+  long; a person should judge it.

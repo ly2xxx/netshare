@@ -1,6 +1,7 @@
 """AppTest coverage for the Get Started tab's guided greeting path."""
 import json
 import os
+import re
 
 from streamlit.testing.v1 import AppTest
 
@@ -20,9 +21,8 @@ def _run():
 
 
 def _open_greeting():
-    at = _run()
-    at.button(key="guided_choose_greeting_btn").click().run(timeout=30)
-    return at
+    """The first tab starts the greeting path by itself: no chooser to click."""
+    return _run()
 
 
 def _keys(at):
@@ -46,34 +46,67 @@ PHASE2_KEYS = [
 
 def test_get_started_labels_and_tab_key():
     translations = _load_translations()
-    assert translations["en"]["app.tabs.demo"] == "🚀 Get Started"
-    assert translations["zh"]["app.tabs.demo"] == "🚀 开始使用"
+    assert translations["en"]["app.tabs.demo"] == "✉️ Write a card"
+    assert translations["zh"]["app.tabs.demo"] == "✉️ 写贺卡"
     from utils.navigation import visible_tabs
     assert visible_tabs(False) == ["demo", "create", "scan", "examples", "funnel", "about"]
 
 
-def test_chooser_shows_guided_greeting_and_enabled_funnel():
+def test_first_tab_auto_starts_greeting_without_chooser():
     at = _run()
     assert not at.exception
-    assert at.title[0].value == "🚀 Get Started"
-    assert at.button(key="guided_choose_greeting_btn").disabled is False
-    assert "guided_choose_funnel_btn" in _keys(at)
-    assert at.button(key="guided_choose_funnel_btn").disabled is False
-    soon = _load_translations()["en"]["guided.choose.funnel_soon"]
-    assert not any(c.value == soon for c in at.caption)
-
-
-def test_choosing_greeting_opens_theme_step_with_progress():
-    at = _open_greeting()
-    assert not at.exception
+    assert at.title[0].value == "✉️ Write a card"
     assert at.session_state["guided_path"] == "greeting"
     assert at.session_state["guided_step"] == 0
     assert at.session_state["guided_generated"] is False
-    assert at.get("progress")[0].proto.value == 25
-    assert any("Step 1 of 4" in c.value for c in at.caption)
+    assert "guided_choose_greeting_btn" not in _keys(at)
+    assert "guided_choose_funnel_btn" in _keys(at)
+    assert at.button(key="guided_choose_funnel_btn").proto.type == "tertiary"
+
+
+def test_stepper_replaces_progress_and_step_caption():
+    at = _open_greeting()
+    assert len(at.get("progress")) == 0
+    assert not any(re.search(r"Step \d of 4", c.value) for c in at.caption)
+    page = "\n".join(m.value for m in at.markdown)
+    assert '<ol class="qg-steps">' in page
+    assert '<li class="now"><span class="n">1</span>Occasion</li>' in page
+
+
+def test_navigation_back_next_start_over_and_next_label():
+    at = _open_greeting()
     assert "guided_back_btn" not in _keys(at)
-    assert at.button(key="guided_next_btn").disabled is False
-    assert "guided_start_over_btn" in _keys(at)
+    next_btn = at.button(key="guided_next_btn")
+    assert next_btn.label == "Next: Look"
+    assert next_btn.proto.type == "primary"
+    assert next_btn.disabled is False
+    assert at.button(key="guided_start_over_btn").proto.type == "tertiary"
+    keys = _keys(at)
+    assert keys.index("guided_start_over_btn") > keys.index("guided_next_btn")
+
+    next_btn.click().run(timeout=30)
+    assert at.session_state["guided_step"] == 1
+    assert "guided_back_btn" in _keys(at)
+    assert at.button(key="guided_next_btn").label == "Next: Words"
+
+
+def test_funnel_entry_and_return_preserve_guided_keys():
+    at = _open_greeting()
+    at.session_state["unrelated_key"] = "keep"
+    at.button(key="guided_choose_funnel_btn").click().run(timeout=30)
+    assert not at.exception
+    assert at.session_state["guided_path"] == "funnel"
+    assert at.session_state["guided_step"] == 0
+    assert at.session_state["guided_generated"] is False
+    assert "guided_choose_greeting_btn" in _keys(at)
+    assert at.button(key="guided_choose_greeting_btn").proto.type == "tertiary"
+
+    at.button(key="guided_choose_greeting_btn").click().run(timeout=30)
+    assert not at.exception
+    assert at.session_state["guided_path"] == "greeting"
+    assert at.session_state["guided_step"] == 0
+    assert at.session_state["unrelated_key"] == "keep"
+    assert "guided_g_theme" in at.session_state
 
 
 def test_theme_buttons_exclude_general_and_selected_is_primary():
@@ -276,15 +309,18 @@ def test_generate_calls_qr_flow_and_letter_with_stored_fields():
 
 def test_start_over_clears_only_guided_keys():
     at = _open_greeting()
+    at.button(key="guided_next_btn").click().run(timeout=30)
     at.session_state["unrelated_key"] = "keep"
+    at.session_state["guided_g_from"] = "Custom sender"
     at.button(key="guided_start_over_btn").click().run(timeout=30)
     assert not at.exception
     assert at.session_state["unrelated_key"] == "keep"
-    stored_keys = ["guided_path", "guided_step", "guided_generated", "guided_g_theme",
-                   "guided_g_background", "guided_g_from", "guided_g_to",
-                   "guided_g_message", "guided_g_visible"]
-    assert [k for k in stored_keys if k in at.session_state] == []
-    assert "guided_choose_greeting_btn" in _keys(at)
+    # Every guided_ key was cleared; the tab then reopens the card at its first step
+    assert at.session_state["guided_path"] == "greeting"
+    assert at.session_state["guided_step"] == 0
+    assert at.session_state["guided_generated"] is False
+    assert at.session_state["guided_g_from"] != "Custom sender" if "guided_g_from" in at.session_state else True
+    assert "guided_choose_funnel_btn" in _keys(at)
 
 
 def test_translations_cover_all_guided_keys():

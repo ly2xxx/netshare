@@ -52,3 +52,9 @@ def test_streamlit_requirement_allows_1_68():
 
 def test_scan_query_resolves_when_batch_unchecked():
     assert initial_tab({"tab": "scan"}, visible_tabs(False), remembered="demo") == "scan"
+
+
+def test_remember_tab_deletes_stale_tracked_tab():
+    source = _source()
+    body = source[source.index("def _remember_tab"):source.index("\ndef ", source.index("def _remember_tab") + 1)]
+    assert 'del st.query_params["_tab"]' in body

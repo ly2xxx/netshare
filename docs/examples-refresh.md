@@ -86,7 +86,19 @@ Read from the code on 2026-12-15 (Streamlit 1.68.0). Use these exactly.
 
 ## Done
 
-Nothing yet.
+Piece 1 (#79):
+- `streamlit/tabs/examples_tab.py` has a module-level `EXAMPLES`: seven dicts
+  with `key`, translation keys for the texts, `theme`, `background` and
+  `all_sides`.
+- `render()` shows `st.title`, then one lazy expander per example
+  (`examples_open_<key>`). An open example shows its letter, its stamp, and a
+  `examples_download_<key>` button that saves `example-<key>.png`.
+- New translation keys: `examples_tab.download` and `examples_tab.scan_tip`.
+  `examples_tab.intro` has new copy.
+- Tests are in `streamlit/tests/test_examples_tab.py`. They include the
+  download-and-Scan round trip for all seven examples.
+
+The epic is complete.
 
 ## Piece 1: Examples you can see and scan
 

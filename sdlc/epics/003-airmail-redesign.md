@@ -8,7 +8,7 @@ Visual reference: [`docs/airmail-redesign/`](../../docs/airmail-redesign/) (prot
 | :-- | :-- | :-- | :-- | :-- |
 | 1: Airmail look and working tab links | `006-airmail-redesign-piece-1-airmail-look` | #46 | #50 | merged |
 | 2: Write a card in four named steps | `007-airmail-redesign-piece-2-write-a` | #52, #54 (re-plan) | #59 | merged |
-| 3: One way to write a card | | | | planned |
+| 3: One way to write a card | `008-airmail-redesign-piece-3-one-way` | #61 | #66 | merged |
 | 4: The card your recipient opens | | | | planned |
 
 Status is one of: `planned`, `building` (the run has started), `in review` (the
@@ -18,7 +18,7 @@ Merging: the user asked Claude to merge each pull request once its checks are gr
 
 ## Next
 
-Start piece 3.
+Start piece 4.
 
 ## Deviations and follow-ups
 
@@ -47,3 +47,15 @@ Start piece 3.
 - Piece 2: the four steps were checked by hand at 1280 and 390 px wide
   (Playwright). On a phone the ten theme tiles stack one per row, which is
   long; a person should judge it.
+- Piece 3 build: Start over keeps `guided_prefilled` (otherwise a shared link
+  re-applies and jumps back to Words) and, on the funnel, stays on the funnel;
+  the URL check keeps the per-site messages instead of two generic ones; Look
+  pre-selects the video option for any http(s) value.
+- Piece 3 review (advisory, "meets with concerns"): an invalid link-supplied
+  video URL still reaches Send, and a private background shows as "No
+  background" on Look (both moved into piece 4); the funnel Start over test now
+  checks reset-to-defaults; the review saw a truncated diff.
+- Piece 3: links (`?tab=create`, `?_tab=1`, `?_tab=2`, `?from=`), the video
+  option and the funnel stepper were checked by hand (Playwright). Seen, not
+  changed: the funnel warning names raw field keys ("landing_url"), and the
+  page title reads "Write a card" on the funnel path.

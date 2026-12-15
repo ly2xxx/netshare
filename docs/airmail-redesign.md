@@ -129,6 +129,38 @@ Read from the code and Streamlit 1.68.0 (installed) on 2026-12-15.
   "Step 1 of 4"). AppTest sets URL parameters with `at.query_params["from"] =
   "A"` before `run()`.
 
+- The recipient view (`tabs/view_page.py`): `app.py` applies `CSS_STYLES`,
+  then for `?tab=view` calls `view_page.render()` and `st.stop()`. In the
+  greeting branch, `decode_greeting_from_url(query_params)` gives a dict with
+  `to`, `from`, `message`, `theme`; today `message` and `from` are passed
+  through `escape_text` and then into one of twelve
+  `get_greeting_html_style_N` functions picked by `get_random_greeting_style`
+  (`import random`), with an inline `<style>` block (`.mobile-greeting-container`,
+  `.greeting-from`, `.view-full-link`, literal `#666`/`#888`), a
+  `view_page.from` line and a secondary `common.buttons.create_greeting`
+  button that clears the query and reruns. `card_html` escapes every value
+  itself, so it must get the raw decoded values (escaping twice shows
+  `&amp;lt;`). `render_funnel_view` is the funnel branch and stays as it is.
+  `test_link_safety.py::test_greeting_view_escapes_message_and_from` runs
+  `view_page.render()` with `m="<i>X</i>", f="<b>Y</b>"` and expects
+  `&lt;i&gt;X` and `&lt;b&gt;Y` in the markdown.
+- `qr.display.display_greeting_letter(greeting)`: with no background it renders
+  `.letter-container` markup through `st.markdown` (styled by `CSS_STYLES`,
+  already on palette variables, `font-family: 'Georgia', serif`); with a
+  background it renders the same markup with an inline `<style>` (literal
+  `#fdfbf7`, `#333`, `#e0e0e0`, the `with-background` dark overlay and white
+  text) through `components.html` (an iframe: no app CSS, so fonts and colours
+  must be in that inline style; fonts load from `app/static/fonts/...`).
+  `test_link_safety.py` checks its escaping in both paths.
+- Scan tab: `scan_tab.render()` starts with
+  `st.markdown('<div class="main-header"><h1>…</h1></div>')` and shows a
+  decoded greeting with `display_greeting_letter`.
+- Since piece 3: a background from a shared link is stored if it is a gif, a
+  private name or any http(s) URL. Look pre-selects "Use a video link" for an
+  http(s) value and warns when `check_background_url` rejects it, but the value
+  stays in `guided_g_background` and Send builds with it. A private name shows
+  as "No background" on Look.
+
 ## Done
 
 Piece 1 (PR #50):
@@ -160,6 +192,23 @@ Piece 2 (PR #59):
   `ALLOWED_COLOUR_LITERALS`.
 - Tests: `test_stationery.py`, `test_greeting_qr_builder.py`, the guided
   greeting and funnel tests updated.
+
+Piece 3 (PR #66):
+- The Create Greeting tab is gone (`tabs/create_tab.py` deleted). `ALL_TABS`
+  has no `"create"`; numeric links index `LEGACY_TAB_ORDER`, `"create"` maps to
+  `"demo"`, and a link with `from` or `message` opens `"demo"`.
+- `wizard.prefill_from_params` fills the card from a link once
+  (`guided_prefilled`) and opens Words; a background it does not know gives a
+  warning.
+- `components.check_background_url(url) -> (status, message)` (per-site
+  messages from `components.video_validation.*`); `render_qr_generation_flow`,
+  `render_theme_selector`, `validate_custom_url_callback` deleted.
+- Look: "Use a video link" with `guided_g_video_url_input`; `guided_g_background`
+  changes only through the selectbox's `on_change` or a valid link. Send:
+  `guided_g_all_sides_input`.
+- The funnel uses the stepper (Content, Offer, Branding, Get QR) and the shared
+  navigation row; `demo_tab._start_over` keeps the path and `guided_prefilled`
+  and restores the seasonal sender.
 
 ## Piece 1: Airmail look and working tab links
 
@@ -297,5 +346,11 @@ What someone sees after scanning matches the card they were promised.
   the app's fonts; the dark overlay on backgrounds stays for contrast.
 - Scan tab: `st.title` instead of the `main-header` block; the result shows the
   stationery letter.
+- From piece 3's review: Send builds with no background (and says so) when
+  `guided_g_background` is an http(s) value that `check_background_url`
+  rejects; Look shows a caption naming a private background that came from a
+  link instead of only "No background".
 - Tests: the escaping tests still pass; a greeting view shows exactly one
-  `qg-card`, with "Dear" when `to` is present.
+  `qg-card`, with "Dear" when `to` is present, no `get_greeting_html_style`
+  functions remain, and `m="<i>X</i>"` shows `&lt;i&gt;X` once (not
+  `&amp;lt;`); Send with an invalid link background passes `background=""`.

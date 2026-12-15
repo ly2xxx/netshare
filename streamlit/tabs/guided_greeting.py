@@ -17,6 +17,7 @@ from qr.display import display_greeting_letter
 from tabs import components
 from utils.demo_data import get_seasonal_demo
 from utils.download_tracker import log_download
+from utils.stamp_image import stamp_png
 from utils.file_utils import get_available_backgrounds, get_available_gifs
 from utils.stationery import card_html, stamp_html
 from utils.wizard import GREETING_STEPS, is_http_url, strip_html
@@ -205,6 +206,25 @@ def _mark_generated() -> None:
     st.session_state.guided_generated = True
 
 
+def _render_stamp_download(png_bytes: bytes, to_name: str, date_text: str) -> None:
+    """The stamp as a PNG, under the QR download; left out if the code can't be read."""
+    try:
+        stamp = stamp_png(png_bytes, to_name, date_text)
+    except ValueError:
+        return
+    st.download_button(
+        _("guided.flow.download_stamp"),
+        data=stamp,
+        file_name="qr-greeting-stamp.png",
+        mime="image/png",
+        key="guided_download_stamp_btn",
+        type="secondary",
+        width="stretch",
+        on_click=log_download,
+        args=("qr-greeting-stamp.png",),
+    )
+
+
 def _render_generate_step() -> None:
     """Send: build the code on arrival and show it as a stamp beside the letter."""
     st.subheader(_("guided.steps.generate.title"))
@@ -247,6 +267,7 @@ def _render_generate_step() -> None:
             on_click=log_download,
             args=(filename,),
         )
+        _render_stamp_download(png_bytes, to_name, date_text)
     with letter_col:
         display_greeting_letter({
             "to": to_name,

@@ -7,17 +7,18 @@ on every run, because Streamlit drops a widget's key when it isn't rendered.
 """
 
 import os
-from datetime import datetime
+from datetime import date, datetime
 
 import streamlit as st
 
 from config import THEME_ICONS
 from i18n import get_text as _
 from qr.display import display_greeting_letter
-from tabs.components import render_qr_generation_flow
+from tabs import components
 from utils.demo_data import get_seasonal_demo
+from utils.download_tracker import log_download
 from utils.file_utils import get_available_gifs
-from utils.stationery import card_html
+from utils.stationery import card_html, stamp_html
 from utils.wizard import GREETING_STEPS, strip_html
 
 APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -158,44 +159,40 @@ def _mark_generated() -> None:
 
 
 def _render_generate_step() -> None:
+    """Send: build the code on arrival and show it as a stamp beside the letter."""
     st.subheader(_("guided.steps.generate.title"))
 
     from_name = st.session_state.get("guided_g_from", "")
     to_name = st.session_state.get("guided_g_to", "")
     message = st.session_state.get("guided_g_message", "")
-    theme = st.session_state.get("guided_g_theme", "")
+    theme = st.session_state.get("guided_g_theme", "general")
     background = st.session_state.get("guided_g_background", "")
     visible_message = st.session_state.get("guided_g_visible", "")
 
-    st.write(_(
-        "guided.generate.summary",
-        from_name=from_name,
-        to_name=to_name,
-        theme=theme,
-        background=background or _("guided.greeting.no_background"),
-    ))
+    url, png_bytes, _stats = components.build_greeting_qr(
+        from_name, to_name, message, theme,
+        background=background, visible_message=visible_message, all_sides=False,
+    )
+    _mark_generated()
+    emoji = THEME_ICONS.get(theme) or "✉️"
+    date_text = date.today().isoformat()
+    filename = "qr-greeting.png"
 
-    if not st.session_state.get("guided_generated", False):
-        st.info(_("guided.generate.not_generated"))
-        st.button(
-            _("guided.generate.button"),
-            key="guided_generate_btn",
+    stamp_col, letter_col = st.columns([1, 1])
+    with stamp_col:
+        st.markdown(stamp_html(png_bytes, to_name, emoji, date_text), unsafe_allow_html=True)
+        st.download_button(
+            _("guided.flow.download"),
+            data=png_bytes,
+            file_name=filename,
+            mime="image/png",
+            key="guided_download_btn",
             type="primary",
-            on_click=_mark_generated,
+            width="stretch",
+            on_click=log_download,
+            args=(filename,),
         )
-        return
-
-    col1, col2 = st.columns(2)
-    with col1:
-        render_qr_generation_flow(
-            from_name=from_name,
-            to_name=to_name,
-            message=message,
-            theme=theme,
-            background=background,
-            visible_message=visible_message,
-        )
-    with col2:
+    with letter_col:
         display_greeting_letter({
             "to": to_name,
             "from": from_name,
@@ -204,6 +201,10 @@ def _render_generate_step() -> None:
             "background": background,
             "created": datetime.now().strftime("%Y-%m-%d"),
         })
+
+    st.code(url, language=None)
+    st.caption(_("guided.flow.phone_tip"))
+    st.link_button(_("common.buttons.buy_coffee"), "https://www.paypal.com/ncp/payment/NUQG396UTFRMG")
 
 
 _STEP_RENDERERS = {

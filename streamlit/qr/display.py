@@ -375,21 +375,36 @@ def display_greeting_letter(greeting: Dict) -> None:
         # Include inline CSS styles when using components.html() (doesn't inherit Streamlit CSS)
         html_content = f"""
         <style>
+        /* The letter runs in its own frame, so it brings its own fonts and colours
+           (the airmail palette, see config.PALETTE) */
+        @font-face {{ font-family: 'Bricolage Grotesque'; font-weight: 600; font-style: normal; font-display: swap;
+            src: url('app/static/fonts/bricolage-grotesque-latin-600-normal.woff2') format('woff2'); }}
+        @font-face {{ font-family: 'Bricolage Grotesque'; font-weight: 700; font-style: normal; font-display: swap;
+            src: url('app/static/fonts/bricolage-grotesque-latin-700-normal.woff2') format('woff2'); }}
+        @font-face {{ font-family: 'Atkinson Hyperlegible Next'; font-weight: 400; font-style: normal; font-display: swap;
+            src: url('app/static/fonts/atkinson-hyperlegible-next-latin-400-normal.woff2') format('woff2'); }}
+        @font-face {{ font-family: 'Atkinson Hyperlegible Next'; font-weight: 400; font-style: italic; font-display: swap;
+            src: url('app/static/fonts/atkinson-hyperlegible-next-latin-400-italic.woff2') format('woff2'); }}
+        @font-face {{ font-family: 'Atkinson Hyperlegible Next'; font-weight: 700; font-style: normal; font-display: swap;
+            src: url('app/static/fonts/atkinson-hyperlegible-next-latin-700-normal.woff2') format('woff2'); }}
+        @font-face {{ font-family: 'Atkinson Hyperlegible Next'; font-weight: 700; font-style: italic; font-display: swap;
+            src: url('app/static/fonts/atkinson-hyperlegible-next-latin-700-italic.woff2') format('woff2'); }}
         .letter-container {{
-            background-color: #fdfbf7;
-            padding: 40px;
-            border-radius: 5px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            border: 1px solid #e0e0e0;
+            background: #FFFFFF;
+            color: #1D2B4F;
+            padding: 2rem;
+            border: 6px solid transparent;
+            border-image: repeating-linear-gradient(45deg, #C7303C 0 12px, #FFFFFF 12px 24px, #2F5DA8 24px 36px, #FFFFFF 36px 48px) 6;
+            box-shadow: 0 1px 2px rgba(29, 43, 79, 0.12), 0 8px 24px rgba(29, 43, 79, 0.08);
             min-height: 400px;
             max-width: 100%;
             width: 100%;
             height: auto;
+            box-sizing: border-box;
             position: relative;
             z-index: 0;  /* Establish stacking context so video (z-index: -1) stays visible */
             isolation: isolate;
-            font-family: 'Georgia', serif;
-            color: #333;
+            font-family: 'Atkinson Hyperlegible Next', sans-serif;
             margin-top: 20px;
             overflow: hidden;
         }}
@@ -409,7 +424,8 @@ def display_greeting_letter(greeting: Dict) -> None:
 
         /* White text with shadows for backgrounds */
         .letter-container.with-background {{
-            color: white;
+            background-color: rgba(0, 0, 0, 0.65);
+            color: #FFFFFF;
         }}
 
         .letter-container.with-background .letter-header,
@@ -439,6 +455,8 @@ def display_greeting_letter(greeting: Dict) -> None:
             padding-bottom: 10px;
         }}
         .letter-from, .letter-to {{
+            font-family: 'Bricolage Grotesque', sans-serif;
+            font-weight: 600;
             font-size: 1.1em;
             margin: 5px 0;
         }}

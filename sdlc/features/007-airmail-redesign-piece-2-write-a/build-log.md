@@ -40,3 +40,23 @@ Deviations:
 - The tiles keep their existing `help` text (`guided.greeting.theme_help`), which `test_theme_help_uses_translated_theme_text` checks.
 - Words no longer shows its own "Please fill in" warning, because phase 2's `demo_tab.render()` already shows it above the navigation, and keeping both showed it twice. `missing_greeting_fields` is no longer imported here.
 - Phase 2 added the `guided.flow.counter` translation (see there).
+
+## Phase 4: Send Step Auto-generates the Stamp and Download
+
+Status: passed. Files changed: `streamlit/tabs/guided_greeting.py`, `streamlit/tests/test_guided_greeting.py`.
+
+`_render_generate_step` reads the stored fields and calls `components.build_greeting_qr(...)` once per render, then `_mark_generated()`. It shows `stamp_html` (today's date) with a primary `guided_download_btn` below it (`on_click=log_download, args=(filename,)`, the same shape as `render_qr_generation_flow`), and `display_greeting_letter` beside them. Under those come the link in `st.code`, the phone-camera tip and the donation link. `guided_generate_btn`, the summary line and the `render_qr_generation_flow` import are gone.
+
+Commands:
+- `sdlc_stage.py verify ... --phase 4 --full`: **PASSED** (exit 0); the whole suite and every phase's Verify block passed.
+- Manual run of the app (Streamlit 1.68.0, Playwright, 1280×900 and 390×844):
+  - The first tab opens on "✉️ Write a card" with the stepper at Occasion, and Next reads "Next: Look".
+  - Words shows the form beside the airmail card and the counter "100 of 300 characters. ...".
+  - Send shows the stamp with "For Mike", the postmark on the stamp's corner and clear of the code, one "Download QR code" button, the letter, the link, the tip and the donation link.
+  - The stepper shows three steps done and Send current.
+  - On the phone the stepper shows only the current step's label, and the tiles stack one per row.
+
+Deviations:
+- The download's file name is the plan's `qr-greeting.png`. The Create tab still uses `greeting_<to>_<time>.png`.
+- The plan's three named tests are joined by `test_send_with_real_builder_shows_a_png_stamp`, which runs the real builder and checks that the stamp holds a PNG data URL.
+- Phase 2 added the `guided.flow.download` and `guided.flow.phone_tip` translations (see there).

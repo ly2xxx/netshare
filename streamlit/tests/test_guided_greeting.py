@@ -283,11 +283,39 @@ def test_message_stored_value_survives_navigation():
 # Phase 4: generate step and Start over
 # ---------------------------------------------------------------------------
 
+FAKE_URL = "https://example.test/g"
+FAKE_PNG = b"\x89PNG\r\n\x1a\n"
+FAKE_STATS = {"byte_size": 1, "recommended_qr_version": 1, "fits_in_qr": True}
+PHONE_TIP = "Test it with your phone camera before you send it"
+DONATION_URL = "https://www.paypal.com/ncp/payment/NUQG396UTFRMG"
+
+
+def _fake_builder(monkeypatch):
+    """Replace the QR builder with one that records its calls."""
+    from tabs import components
+
+    calls = []
+
+    def fake(*args, **kwargs):
+        calls.append((args, kwargs))
+        return FAKE_URL, FAKE_PNG, dict(FAKE_STATS)
+
+    monkeypatch.setattr(components, "build_greeting_qr", fake)
+    return calls
+
+
 def _open_generate_step():
+    """Fill the stored fields, then open Send."""
     at = _open_greeting()
-    for _ in range(3):
-        at.button(key="guided_next_btn").click().run(timeout=30)
-    assert at.session_state["guided_step"] == 3
+    at.session_state["guided_g_theme"] = "fireworks"
+    at.session_state["guided_g_from"] = "Alice"
+    at.session_state["guided_g_to"] = "Bob"
+    at.session_state["guided_g_message"] = "Happy new year"
+    at.session_state["guided_g_background"] = ""
+    at.session_state["guided_g_visible"] = "Scan me"
+    at.session_state["guided_step"] = 3
+    at.run(timeout=30)
+    assert not at.exception
     return at
 
 
@@ -298,43 +326,73 @@ ALL_GUIDED_KEYS = PHASE2_KEYS + [
 ]
 
 
-def test_generate_step_summary_button_and_one_download():
+def test_send_step_auto_generates_without_generate_button_and_shows_stamp(monkeypatch):
+    _fake_builder(monkeypatch)
     at = _open_generate_step()
-    assert not at.exception
-    assert at.session_state["guided_generated"] is False
-    assert len(at.get("download_button")) == 0
-    assert any("Theme" in m.value for m in at.markdown)
-    assert "guided_generate_btn" in _keys(at)
-
-    at.button(key="guided_generate_btn").click().run(timeout=30)
-    assert not at.exception
+    assert "guided_generate_btn" not in _keys(at)
     assert at.session_state["guided_generated"] is True
-    assert len(at.get("download_button")) == 1
+    page = _preview_text(at)
+    assert 'class="qg-stamp"' in page
+    assert 'alt="QR code for Bob"' in page
+    assert at.download_button(key="guided_download_btn").proto.type == "primary"
+    assert [c.value for c in at.code] == [FAKE_URL]
+    assert PHONE_TIP in [c.value for c in at.caption]
+    assert DONATION_URL in [b.proto.url for b in at.link_button]
 
 
-def test_generate_calls_qr_flow_and_letter_with_stored_fields():
+def test_send_download_calls_log_download(monkeypatch):
+    import tabs.guided_greeting as guided_greeting
+
+    _fake_builder(monkeypatch)
+    logged = []
+    monkeypatch.setattr(guided_greeting, "log_download", lambda filename: logged.append(filename))
+    at = _open_generate_step()
+    assert logged == []
+    at.download_button(key="guided_download_btn").click().run(timeout=30)
+    assert not at.exception
+    assert logged == ["qr-greeting.png"]
+
+
+def test_send_uses_stored_fields_and_builds_once(monkeypatch):
+    at = _open_greeting()
+    calls = _fake_builder(monkeypatch)
+    at.session_state["guided_g_theme"] = "fireworks"
+    at.session_state["guided_g_from"] = "Alice"
+    at.session_state["guided_g_to"] = "Bob"
+    at.session_state["guided_g_message"] = "Happy new year"
+    at.session_state["guided_g_background"] = ""
+    at.session_state["guided_g_visible"] = "Scan me"
+    at.session_state["guided_step"] = 3
+    at.run(timeout=30)
+    assert not at.exception
+    assert len(calls) == 1
+    args, kwargs = calls[0]
+    assert args == ("Alice", "Bob", "Happy new year", "fireworks")
+    assert kwargs == {"background": "", "visible_message": "Scan me", "all_sides": False}
+
+
+def test_send_shows_letter_link_tip_and_donation(monkeypatch):
     from datetime import datetime
     from unittest.mock import patch
 
-    at = _open_generate_step()
-    with patch("tabs.guided_greeting.render_qr_generation_flow") as qr_flow, \
-            patch("tabs.guided_greeting.display_greeting_letter") as letter:
-        at.button(key="guided_generate_btn").click().run(timeout=30)
+    _fake_builder(monkeypatch)
+    with patch("tabs.guided_greeting.display_greeting_letter") as letter:
+        at = _open_generate_step()
     assert not at.exception
-
-    state = at.session_state
-    kwargs = qr_flow.call_args.kwargs
-    assert kwargs["from_name"] == state["guided_g_from"]
-    assert kwargs["to_name"] == state["guided_g_to"]
-    assert kwargs["message"] == state["guided_g_message"]
-    assert kwargs["theme"] == state["guided_g_theme"]
-    assert kwargs["background"] == state["guided_g_background"]
-    assert kwargs["visible_message"] == state["guided_g_visible"]
-
     greeting = letter.call_args.args[0]
     assert set(greeting) == {"to", "from", "message", "theme", "background", "created"}
-    assert greeting["to"] == state["guided_g_to"] and greeting["from"] == state["guided_g_from"]
+    assert (greeting["to"], greeting["from"], greeting["message"]) == ("Bob", "Alice", "Happy new year")
     assert greeting["created"] == datetime.now().strftime("%Y-%m-%d")
+    assert [c.value for c in at.code] == [FAKE_URL]
+    assert [c.value for c in at.caption].count(PHONE_TIP) == 1
+    assert DONATION_URL in [b.proto.url for b in at.link_button]
+
+
+def test_send_with_real_builder_shows_a_png_stamp():
+    at = _open_generate_step()
+    page = _preview_text(at)
+    assert 'src="data:image/png;base64,iVBORw0KGgo' in page
+    assert at.code[0].value.startswith("http")
 
 
 def test_start_over_clears_only_guided_keys():

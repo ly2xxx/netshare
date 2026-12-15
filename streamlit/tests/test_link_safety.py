@@ -1,4 +1,6 @@
 """Values from greeting and funnel links are escaped before they reach HTML."""
+import re
+
 import pytest
 from streamlit.testing.v1 import AppTest
 
@@ -181,3 +183,20 @@ def test_letter_rejects_traversal_to_a_real_image():
     # and embedded as the letter's background.
     at = _run(_app_letter_traversal_to_image)
     assert at.get("iframe") == []
+
+
+def _app_animated_qr():
+    from qr.display import display_animated_qr
+    display_animated_qr("https://example.com")
+
+
+def test_animated_qr_pins_script_with_integrity_and_crossorigin():
+    at = _run(_app_animated_qr)
+    srcdoc = _srcdoc(at)
+    script_tags = re.findall(r"<script\b[^>]*>", srcdoc)
+    tag = next(tag for tag in script_tags if "qr-code.js" in tag)
+    assert 'src="https://unpkg.com/@bitjson/qr-code@1.0.2/dist/qr-code.js"' in tag
+    assert 'type="module"' in tag
+    assert 'integrity="sha384-6tFGWieLoO/I0wZXrK9oVlzTYKsiMA4skHQ/G5qKQIPquxlRT8PHvBJrgUaF9PDO"' in tag
+    assert 'crossorigin="anonymous"' in tag
+    assert "onerror=" in tag

@@ -26,6 +26,10 @@ from utils.image_utils import get_img_as_base64
 from utils.safe_html import escape_text
 from utils.file_utils import get_all_available_backgrounds
 
+# The animated QR web component, pinned to one version and to its exact bytes (SRI).
+QR_CODE_JS_URL: str = "https://unpkg.com/@bitjson/qr-code@1.0.2/dist/qr-code.js"
+QR_CODE_JS_SRI: str = "sha384-6tFGWieLoO/I0wZXrK9oVlzTYKsiMA4skHQ/G5qKQIPquxlRT8PHvBJrgUaF9PDO"
+
 
 def display_qr_with_protection(qr_img: Image.Image, caption: str = "", width: int = None) -> None:
     """
@@ -186,7 +190,7 @@ def display_animated_qr(
     # Build complete HTML with web component
     # Added onerror handler to script to show user feedback if CDN fails
     html_code = f"""
-    <script type="module" src="https://unpkg.com/@bitjson/qr-code@1.0.2/dist/qr-code.js" 
+    <script type="module" src="{QR_CODE_JS_URL}" integrity="{QR_CODE_JS_SRI}" crossorigin="anonymous"
             onerror="document.getElementById('{unique_id}-error').style.display='block';"></script>
     
     <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px;">

@@ -48,12 +48,12 @@ def _render_theme_step() -> None:
     """Occasion: one tile per theme, five to a row; the chosen one is primary."""
     st.subheader(_("guided.steps.theme.title"))
     current = st.session_state.get("guided_g_theme", "general")
-    themes = [(theme, emoji) for theme, emoji in THEME_ICONS.items() if theme != "general"]
+    themes = [theme for theme in THEME_ICONS if theme != "general"]
     for start in range(0, len(themes), 5):
         cols = st.columns(5)
-        for col, (theme, emoji) in zip(cols, themes[start:start + 5]):
+        for col, theme in zip(cols, themes[start:start + 5]):
             with col:
-                # The translated name already starts with the theme's emoji
+                # The translated name already starts with the theme's icon
                 st.button(
                     _(_theme_name_key(theme)),
                     key=f"guided_theme_{theme}",

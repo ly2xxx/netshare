@@ -358,7 +358,11 @@
     "guided.flow.background_rejected": "That background link was not used: {background}",
     "guided.flow.use_video_link": "Use a video link",
     "guided.flow.video_url": "Video URL",
-    "guided.flow.all_sides": "Print the label on all four sides"
+    "guided.flow.all_sides": "Print the label on all four sides",
+    "guided.flow.funnel_steps.content": "Content",
+    "guided.flow.funnel_steps.offer": "Offer",
+    "guided.flow.funnel_steps.branding": "Branding",
+    "guided.flow.funnel_steps.generate": "Get QR"
   },
   "zh": {
     "_comment_common": "=== 通用/共享翻译 ===",
@@ -719,6 +723,10 @@
     "guided.flow.background_rejected": "未使用该背景链接：{background}",
     "guided.flow.use_video_link": "使用视频链接",
     "guided.flow.video_url": "视频链接",
-    "guided.flow.all_sides": "在四边打印标签"
+    "guided.flow.all_sides": "在四边打印标签",
+    "guided.flow.funnel_steps.content": "内容",
+    "guided.flow.funnel_steps.offer": "优惠",
+    "guided.flow.funnel_steps.branding": "品牌",
+    "guided.flow.funnel_steps.generate": "生成二维码"
   }
 }

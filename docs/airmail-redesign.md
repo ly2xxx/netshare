@@ -80,6 +80,18 @@ Read from the code and Streamlit 1.68.0 (installed) on 2026-12-15.
   `url` appended on a new line), `theme`, and `background` (web URL, a name in
   `get_available_gifs()`, or a private name in
   `utils.file_utils.get_available_backgrounds()`).
+- The guided flow today: `demo_tab.render()` draws the header, the path
+  chooser and the navigation row (buttons use `on_click` with
+  `utils.wizard.start_path`, `go_next`, `go_back`, `reset_guided`);
+  `guided_greeting.render_step(step)` draws the step from `GREETING_STEPS =
+  ["theme", "background", "message", "generate"]` through `_render_theme_step`,
+  `_render_background_step`, `_render_message_step`, `_render_generate_step`.
+  Stored values: `guided_g_theme`, `guided_g_background` (`""` = none; the
+  selectbox `guided_g_background_select` shows a translated "no background"
+  label), `guided_g_from`, `guided_g_to`, `guided_g_message`, `guided_g_visible`
+  (the QR label). Steps read stored values, never `*_input` widget keys.
+  `demo_tab.py` lines 40-323 (`init_demo_state` to `render_step_4_result`) are
+  dead code from the old demo.
 - Tests pinning today's behaviour: `test_guided_greeting.py`
   (`test_get_started_labels_and_tab_key` asserts the `app.tabs.demo` label and
   the literal `tab_keys = [...]` line in `app.py`; the chooser tests; the
@@ -144,11 +156,15 @@ their tab again.
 The first tab opens straight into writing a card: Occasion, Look, Words, Send,
 with the card beside the form and the QR as a stamp at the end.
 
-- `utils/stationery.py` (new): `stepper_html(labels, current) -> str` (an
-  `<ol class="qg-steps">`; earlier steps `done` with ✓, the current `now`);
-  `card_html(from_name, to_name, message, emoji) -> str` ("Dear <to>,", the
-  message, "— <from>"); `stamp_html(png_bytes, to_name, emoji, date_text) -> str`
-  (base64 `<img>` with alt text naming the recipient, postmark beside it).
+- `utils/stationery.py` (new), markup as the prototype, styled by piece 1's
+  CSS (no CSS changes): `stepper_html(labels, current)`: `<ol class="qg-steps">`
+  of `<li class="done|now|"><span class="n">✓ or number</span>label</li>`, the
+  label outside the span; `card_html(from_name, to_name, message, emoji)`:
+  `.qg-card > .qg-card-inner` with `.emblem`, `.to` "Dear <to>,", `.msg`,
+  `.from` "— <from>"; `stamp_html(png_bytes, to_name, emoji, date_text)`:
+  `.qg-stampwrap` holding `.qg-stamp > .qg-stamp-inner` (`<img>` with alt "QR
+  code for <to>", then `.val` with the emoji and "For <to>") and, as a sibling
+  of `.qg-stamp`, `.qg-postmark` with the date and "QR Greeting".
 - `components.build_greeting_qr(from_name, to_name, message, theme,
   background="", visible_message="", all_sides=False) -> (url, png_bytes,
   stats)`, moved out of `render_qr_generation_flow`, which then calls it.
@@ -160,6 +176,9 @@ with the card beside the form and the QR as a stamp at the end.
 - The stepper replaces `st.progress` and the "Step n of 4" caption. Navigation
   row: Back on the left, primary `"Next: <step>"` on the right, Start over as a
   tertiary button below.
+- The steps stay in `guided_greeting.py` (its four renderers, same stored
+  keys); `demo_tab.py` keeps `render()` and the navigation row and loses its
+  dead demo code.
 - Occasion: theme tiles, emoji plus translated name, five per row; the selected one
   is primary. Look: the background selectbox and its preview, with the card
   preview beside them. Words: form on the left, `card_html` preview on the

@@ -132,21 +132,49 @@ still scans.
   - Pure: imports PIL and `config.PALETTE`, never streamlit.
   - It raises `ValueError` when `qr_png` isn't a readable image.
   - The QR keeps its native pixel size; nothing is scaled.
-  - Layout, with `u = max(8, qr_width // 40)`:
-    - a paper stamp with a `3u` margin and a `5u` label band, inside a `rule`
-      border;
-    - a `3u` perforation band of envelope-coloured half-circles on all four
-      edges;
-    - "For <to_name>", right-aligned in postbox red (Bricolage 700) under
-      the code. A name outside Latin-1 uses the first of
-      `NotoSansCJK-Regular.ttc`, `WenQuanYiMicroHei.ttf`, `msyh.ttf` or
-      `simhei.ttf` that loads, else the default font;
-    - a postmark with diameter `0.42 × qr_width` at the image's top-right:
-      a double ring with the date and "QR Greeting" (Bricolage 600), ink at
-      alpha 153, rotated 14° anticlockwise, placed in the space the image
-      adds above and to the right of the stamp, so it never overlaps the
-      code;
-    - an opaque envelope background. Saved as PNG.
+  - Layout: `_stamp_geometry(w, h) -> dict` returns these keys. `w` and `h`
+    are the QR code's size.
+    - Units: `u = max(8, w // 40)`, `margin = 3u`, `label_band = 5u`,
+      `perforation_band = 2u`, `postmark_d = round(0.42w)` and
+      `postmark_offset = postmark_d // 4`.
+    - The panel holds the code: `panel_w = w + 2·margin`,
+      `panel_h = h + margin + label_band + margin`.
+    - The paper is the panel plus the perforation band:
+      `paper_w = panel_w + 2·perforation_band`, `paper_h` likewise.
+    - Positions:
+      - `paper_x = u`, `paper_y = postmark_d // 2 + postmark_offset + u`;
+      - `panel_x/panel_y = paper_x/paper_y + perforation_band`;
+      - `qr_x/qr_y = panel_x/panel_y + margin`;
+      - `label_y = qr_y + h`;
+      - `postmark_cx = paper_x + paper_w + postmark_offset`,
+        `postmark_cy = paper_y - postmark_offset`;
+      - `canvas_w = paper_x + paper_w + postmark_offset + postmark_d // 2 + u`,
+        `canvas_h = paper_y + paper_h + u`.
+    - Drawing, in order:
+      - an opaque canvas in envelope colour;
+      - the paper;
+      - half-circle bites of radius `u`, every `2u` along all four paper
+        edges, centred on the edge, in envelope colour;
+      - the panel outline, in `rule`, `max(2, u // 4)` wide, inside the
+        bites;
+      - the QR code, pasted at `(qr_x, qr_y)` at its native size, never
+        scaled;
+      - "For <to_name>" in postbox red (Bricolage 700, size `3u`), anchored
+        right-middle at `(qr_x + w, label_y + label_band / 2)`;
+      - the postmark: a double ring of diameter `postmark_d`, with
+        `date_text` and "QR Greeting" (Bricolage 600, size
+        `postmark_d // 10`), in ink at alpha 153, rotated 14° anticlockwise,
+        pasted centred on `(postmark_cx, postmark_cy)`. It overlaps the
+        paper's top-right corner, like the on-screen postmark, and
+        stays at least `0.1w` from the code.
+    - A name outside Latin-1 uses the first of `NotoSansCJK-Regular.ttc`,
+      `WenQuanYiMicroHei.ttf`, `msyh.ttf` or `simhei.ttf` that loads.
+    - Font fallback: when no font file loads, use
+      `ImageFont.load_default(size=...)`. If that raises too (it uses
+      FreeType), use `ImageFont.load_default_imagefont()`.
+    - Saved as an RGB PNG.
+    - Prototyped in this session: plain and dense codes decode, and the
+      code's pixels in the stamp equal the source exactly.
 - **Send step**: under the QR download, add
   `st.download_button(_("guided.flow.download_stamp"), data=stamp,
   file_name="qr-greeting-stamp.png", mime="image/png",
@@ -166,6 +194,9 @@ still scans.
       visible message), the stamp is larger than the QR, decodes with zxing
       as Scan does, and `parse_greeting` gives back the same from, to and
       theme.
+    - The crop at `(qr_x, qr_y, w, h)` equals the source QR pixels.
+    - The pixel at `(postmark_cx, paper_y + paper_h // 2)` is not ink:
+      the postmark stays in the corner.
     - `stamp_png(b"PNG", ...)` raises `ValueError`.
     - The top-left pixel is `PALETTE["envelope"]`.
   - `AppTest`: with a real PNG builder, the Send step and an open example

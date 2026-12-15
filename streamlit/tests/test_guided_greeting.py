@@ -49,7 +49,7 @@ def test_get_started_labels_and_tab_key():
     assert translations["en"]["app.tabs.demo"] == "✉️ Write a card"
     assert translations["zh"]["app.tabs.demo"] == "✉️ 写贺卡"
     from utils.navigation import visible_tabs
-    assert visible_tabs(False) == ["demo", "create", "scan", "examples", "funnel", "about"]
+    assert visible_tabs(False) == ["demo", "scan", "examples", "funnel", "about"]
 
 
 def test_first_tab_auto_starts_greeting_without_chooser():
@@ -478,3 +478,33 @@ def test_theme_help_uses_translated_theme_text(monkeypatch):
     assert "Fireworks" in seen and "Lights" in seen
     help_text = _load_translations()["en"]["guided.greeting.theme_help"].format(theme="Fireworks")
     assert at.button(key="guided_theme_fireworks").help == help_text
+
+
+# ---------------------------------------------------------------------------
+# Piece 3: a shared link fills the card
+# ---------------------------------------------------------------------------
+
+def test_url_params_prefill_words_step():
+    at = AppTest.from_function(_app)
+    at.query_params["from"] = "A"
+    at.query_params["to"] = "B"
+    at.query_params["message"] = "Hi"
+    at.run(timeout=30)
+    assert not at.exception
+    assert at.session_state["guided_step"] == 2
+    assert at.text_input(key="guided_g_from_input").value == "A"
+    assert at.text_input(key="guided_g_to_input").value == "B"
+    assert at.text_area(key="guided_g_message_input").value == "Hi"
+
+    # Moving on is not undone by the link on the next run
+    at.button(key="guided_back_btn").click().run(timeout=30)
+    assert at.session_state["guided_step"] == 1
+
+
+def test_unknown_prefill_background_shows_warning():
+    at = AppTest.from_function(_app)
+    at.query_params["background"] = "missing.gif"
+    at.run(timeout=30)
+    assert not at.exception
+    assert at.warning
+    assert "not used" in at.warning[0].value

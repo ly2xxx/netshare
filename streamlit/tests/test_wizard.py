@@ -1,5 +1,6 @@
 """Unit tests for the guided flow's pure helpers (utils/wizard.py)."""
 from utils.wizard import (
+    prefill_from_params,
     FUNNEL_STEPS,
     is_http_url,
     missing_funnel_fields,
@@ -102,3 +103,52 @@ def test_is_http_url_ignores_scheme_case():
     assert is_http_url("HTTP://example.com") is True
     assert missing_funnel_fields({"landing_url": "Https://Google.com", "headline": "H",
                                   "offer_text": "O", "cta_text": "C"}) == []
+
+
+def test_prefill_from_params_sets_fields_appends_url_and_opens_words():
+    state = {}
+    warnings = prefill_from_params(state, {
+        "from": "A", "to": "B", "message": "Hi", "url": "https://e.test",
+        "theme": "general", "background": "Christmas-Animation1.gif",
+    }, ["Christmas-Animation1.gif"], [])
+    assert warnings == []
+    assert state["guided_g_from"] == "A"
+    assert state["guided_g_to"] == "B"
+    assert state["guided_g_message"] == "Hi\nhttps://e.test"
+    assert state["guided_g_theme"] == "general"
+    assert state["guided_g_background"] == "Christmas-Animation1.gif"
+    assert state["guided_prefilled"] is True
+    assert state["guided_step"] == 2
+
+
+def test_prefill_from_params_runs_once_and_leaves_omitted_fields():
+    state = {"guided_g_to": "Old"}
+    assert prefill_from_params(state, {"from": ["A", "ignored"]}, [], []) == []
+    assert state["guided_g_from"] == "A"
+    assert state["guided_g_to"] == "Old"
+    assert "guided_g_message" not in state
+    snapshot = dict(state)
+    assert prefill_from_params(state, {"from": "Z", "to": "Y"}, [], []) == []
+    assert state == snapshot
+
+
+def test_prefill_without_card_params_does_nothing():
+    state = {}
+    assert prefill_from_params(state, {"tab": "demo", "from": "  "}, [], []) == []
+    assert state == {}
+
+
+def test_prefill_unknown_background_warns_without_setting_and_private_kept_is_kept():
+    state = {}
+    warnings = prefill_from_params(state, {"background": "missing.gif"}, ["a.gif"], [])
+    assert "guided_g_background" not in state
+    assert len(warnings) == 1 and "missing.gif" in warnings[0]
+
+    state = {}
+    name = "keep/letter-background-design-01.jpg"
+    assert prefill_from_params(state, {"background": name}, [], [name]) == []
+    assert state["guided_g_background"] == name
+
+    state = {}
+    assert prefill_from_params(state, {"background": "https://youtu.be/x"}, [], []) == []
+    assert state["guided_g_background"] == "https://youtu.be/x"

@@ -44,3 +44,24 @@ Deviations:
 - `check_background_url` keeps the existing per-site messages (`components.video_validation.*`, such as "✅ Valid YouTube URL" or "⚠️ Invalid Facebook URL…"). The plan's two generic messages would have said less, so `guided.flow.video_url_valid` and `guided.flow.video_url_invalid` were not added.
 - Look pre-selects "Use a video link" for any stored http(s) value, not only a valid one. A bad link from a shared URL then shows its warning instead of hiding behind "No background".
 - The tests also cover returning to Look (the link stays selected and filled in), choosing "No background" after a gif, and `None`/blank input to `check_background_url`.
+
+## Phase 4: Shared Funnel Stepper and Navigation Row
+
+Status: passed. Files changed: `streamlit/tabs/demo_tab.py`, `streamlit/translations.json`, `streamlit/tests/test_guided_funnel.py`, `streamlit/tests/test_guided_greeting.py`.
+
+The funnel path now draws `stepper_html` with Content, Offer, Branding and Get QR (the new `guided.flow.funnel_steps.*` keys). Then come its step, its missing-fields warning (from `_missing_funnel_fields(step)`, the old per-step logic moved out), and the same `_render_navigation` row as the card. `st.progress`, the "Step n of 4" caption and the old three-column row are gone. `_can_go_next` and the Next label follow the active path. Start over calls the new `_start_over`: it clears every `guided_` key, keeps the path, returns to step 1 and, on the card, puts back the seasonal sample's sender.
+
+Commands:
+- `sdlc_stage.py verify ... --phase 4 --full`: **PASSED** (exit 0); the whole suite (141 passed) and every phase's Verify block passed.
+- Manual run of the app (Streamlit 1.68.0, Playwright, 1280×900):
+  - `?from=Ann&to=Ben&message=Hello%20there` opens Write a card at Words, with "Ann" in From.
+  - `?tab=create` and `?_tab=1` open Write a card, `?_tab=2` opens Scan, and `?from=Z` opens Write a card.
+  - The tabs are Write a card, Scan QR Code, Examples, Marketing Funnel and About.
+  - "Use a video link" with a YouTube link shows "Valid YouTube URL".
+  - The funnel shows the stepper (Content … Get QR), no progress bar, and a disabled "Next: Offer" until the landing URL is filled in.
+
+Deviations:
+- `get_seasonal_demo()` returns a `DemoGreeting`, so `_start_over` uses `.from_name`, not `["from"]`.
+- `_start_over` also keeps `guided_prefilled` when it was set, so Start over after a shared link does not apply the link again and jump back to Words. `test_start_over_after_a_shared_link_does_not_prefill_again` covers this.
+- Start over on the funnel now stays on the funnel (the plan restores the path). Before, it fell back to the card. `test_back_next_and_start_over_clear_guided_funnel_keys` now checks that the funnel fields equal a fresh funnel's defaults, instead of being absent, because the funnel re-seeds them.
+- Seen, not changed: the funnel's missing-fields warning names raw field keys ("landing_url"), and the page title says "Write a card" on the funnel path too.

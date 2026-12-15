@@ -407,7 +407,7 @@ def test_start_over_clears_only_guided_keys():
     assert at.session_state["guided_path"] == "greeting"
     assert at.session_state["guided_step"] == 0
     assert at.session_state["guided_generated"] is False
-    assert at.session_state["guided_g_from"] != "Custom sender" if "guided_g_from" in at.session_state else True
+    assert at.session_state["guided_g_from"] == get_seasonal_demo().from_name
     assert "guided_choose_funnel_btn" in _keys(at)
 
 
@@ -590,3 +590,15 @@ def test_send_all_sides_checkbox_passes_true_and_default_false(monkeypatch):
     at.checkbox(key="guided_g_all_sides_input").check().run(timeout=30)
     assert not at.exception
     assert calls[-1][1]["all_sides"] is True
+
+
+def test_start_over_after_a_shared_link_does_not_prefill_again():
+    at = AppTest.from_function(_app)
+    at.query_params["from"] = "A"
+    at.query_params["message"] = "Hi"
+    at.run(timeout=30)
+    assert at.session_state["guided_step"] == 2
+    at.button(key="guided_start_over_btn").click().run(timeout=30)
+    assert not at.exception
+    assert at.session_state["guided_step"] == 0
+    assert at.session_state["guided_g_from"] == get_seasonal_demo().from_name

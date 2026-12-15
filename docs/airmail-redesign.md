@@ -89,7 +89,18 @@ Read from the code and Streamlit 1.68.0 (installed) on 2026-12-15.
 
 ## Done
 
-Nothing yet.
+Piece 1 (PR #50):
+- `streamlit/utils/navigation.py`: `ALL_TABS`, `visible_tabs(show_batch)`,
+  `initial_tab(params, visible, remembered=None)`.
+- `app.py`: `st.tabs(..., default=, key="main_tabs", on_change=_remember_tab)`
+  over `visible_tabs`, tabs rendered from a key-to-renderer map;
+  `st.session_state.main_tab_key`, `main_tabs_label_to_key`. No Quick Tips, no
+  funnel checkbox. `requirements.txt`: `streamlit>=1.68`.
+- `config.PALETTE`, `PAGE_CONFIG` ("QR Greeting", "✉️"), `CSS_STYLES`
+  (`% PALETTE`, so a literal percent is `%%`) with the `qg-` rules;
+  `.streamlit/config.toml` theme and six `fontFaces` (integer weights work);
+  fonts and `OFL.txt` in `streamlit/static/fonts/`.
+- Tests: `test_navigation.py`, `test_app_navigation.py`, `test_theme_config.py`.
 
 ## Piece 1: Airmail look and working tab links
 
@@ -158,6 +169,9 @@ with the card beside the form and the QR as a stamp at the end.
   download button `guided_download_btn` (calls `log_download`), the link in
   `st.code`, the tip "Test it with your phone camera before you send it", the
   donation link; `display_greeting_letter` beside it.
+- From piece 1's review: `_remember_tab` also deletes a stale `_tab` query
+  parameter; `test_screens_add_no_new_inline_colour_values` compares with a
+  fixed allow-list in the test instead of `git show` of a tag.
 - Tests: `test_stationery.py` (structure, escaping, step classes); the guided
   greeting and funnel tests updated for the auto-start, the stepper, the
   unquoted preview and the auto-generated Send step.

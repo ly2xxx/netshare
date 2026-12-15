@@ -9,7 +9,7 @@ from PIL import Image
 import base64
 import io
 import os
-from typing import Dict
+from typing import Dict, Optional, Tuple
 
 from i18n import get_text as _
 from config import THEME_ICONS
@@ -227,6 +227,30 @@ def display_animated_qr(
     """
 
     components.html(html_code, height=iframe_height, scrolling=False)
+
+
+def _image_size(path: str) -> Optional[Tuple[int, int]]:
+    """A local picture's (width, height), or None if it can't be read."""
+    try:
+        image = Image.open(path)
+        try:
+            return image.size
+        finally:
+            image.close()
+    except Exception:
+        return None
+
+
+def letter_position(greeting: Dict) -> tuple[int, str]:
+    """Where a background letter's message sits: (0-100 from the top, alignment)."""
+    raw_y = greeting.get("text_y")
+    if isinstance(raw_y, int) and not isinstance(raw_y, bool):
+        y = max(0, min(100, raw_y))
+    else:
+        y = 0
+    raw_align = greeting.get("text_align")
+    align = raw_align if raw_align in ("left", "center", "right") else "center"
+    return y, align
 
 
 def display_greeting_letter(greeting: Dict) -> None:

@@ -23,6 +23,8 @@ from utils.url_utils import (
     linkify_urls
 )
 from utils.image_utils import get_img_as_base64
+from utils.safe_html import escape_text
+from utils.file_utils import get_all_available_backgrounds
 
 
 def display_qr_with_protection(qr_img: Image.Image, caption: str = "", width: int = None) -> None:
@@ -245,7 +247,13 @@ def display_greeting_letter(greeting: Dict) -> None:
     # Handle background if specified
     background_html = ""
     background_style = ""
-    background_name = greeting.get('background', '')
+    background_name = greeting.get('background', '') or ''
+    # Values from a link or QR code: text is escaped once here, and web URLs are
+    # escaped wherever they go into an href or src attribute.
+    to_name = escape_text(greeting.get('to', 'Friend'))
+    from_name = escape_text(greeting.get('from', 'Me'))
+    message_html = linkify_urls(escape_text(greeting.get('message', ''), quote=False))
+    web_background = escape_text(str(background_name).strip())
 
     if background_name:
         # Check if background is a web URL
@@ -295,7 +303,7 @@ def display_greeting_letter(greeting: Dict) -> None:
                         allowfullscreen
                     ></iframe>
                     <div style="position: absolute; top: 10px; right: 10px; z-index: 5;">
-                        <a href="{background_name}" target="_blank" rel="noopener noreferrer"
+                        <a href="{web_background}" target="_blank" rel="noopener noreferrer"
                            style="display: inline-block; padding: 10px 20px; background: #e4405f; color: white; text-decoration: none; border-radius: 8px; font-weight: bold;">
                             {_('display.instagram_button')}
                         </a>
@@ -304,10 +312,10 @@ def display_greeting_letter(greeting: Dict) -> None:
                 # Direct HTML5 video from URL
                 background_html = f'''<video autoplay loop muted playsinline
                     style="position: absolute; top: 50%; left: 50%; min-width: 100%; min-height: 100%; width: auto; height: auto; transform: translate(-50%, -50%); object-fit: cover; z-index: -1; opacity: 0.7;">
-                    <source src="{background_name}" type="video/mp4">
+                    <source src="{web_background}" type="video/mp4">
                 </video>'''
-        else:
-            # Local file - Check keep/ folder first, then gif/ folder
+        elif background_name in get_all_available_backgrounds()[0]:
+            # Local file, only one of the app's own backgrounds - Check keep/ folder first, then gif/ folder
             keep_path = os.path.join(os.path.dirname(__file__), "..", "keep", background_name)
             gif_path = os.path.join(os.path.dirname(__file__), "..", "gif", background_name)
 
@@ -456,11 +464,11 @@ def display_greeting_letter(greeting: Dict) -> None:
         {container_opening_with_bg}
             {background_html}
             <div class="letter-header">
-                <div class="letter-to"><strong>{_('display.to_label')}</strong> {greeting.get('to', 'Friend')}</div>
-                <div class="letter-from"><strong>{_('display.from_label')}</strong> {greeting.get('from', 'Me')}</div>
+                <div class="letter-to"><strong>{_('display.to_label')}</strong> {to_name}</div>
+                <div class="letter-from"><strong>{_('display.from_label')}</strong> {from_name}</div>
             </div>
             <div class="letter-body">
-{linkify_urls(greeting.get('message', ''))}
+{message_html}
             </div>
             {icon_html}
             <div class="letter-footer">
@@ -475,11 +483,11 @@ def display_greeting_letter(greeting: Dict) -> None:
         html_content = f"""
         {container_opening}
             <div class="letter-header">
-                <div class="letter-to"><strong>{_('display.to_label')}</strong> {greeting.get('to', 'Friend')}</div>
-                <div class="letter-from"><strong>{_('display.from_label')}</strong> {greeting.get('from', 'Me')}</div>
+                <div class="letter-to"><strong>{_('display.to_label')}</strong> {to_name}</div>
+                <div class="letter-from"><strong>{_('display.from_label')}</strong> {from_name}</div>
             </div>
             <div class="letter-body">
-{linkify_urls(greeting.get('message', ''))}
+{message_html}
             </div>
             {icon_html}
             <div class="letter-footer">

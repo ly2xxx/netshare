@@ -141,6 +141,7 @@ CSS_STYLES = """
         font-size: 1.1em;
         margin: 5px 0;
     }
+    .letter-container.with-background .letter-to, .letter-container.with-background .letter-from { z-index: 2; }
     .letter-body {
         font-size: 1.25em;
         line-height: 1.6;

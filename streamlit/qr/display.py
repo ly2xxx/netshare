@@ -394,6 +394,13 @@ def display_greeting_letter(greeting: Dict) -> None:
     # Render HTML Letter
     # Use components.html() for greetings with backgrounds (handles large base64 data)
     # Use st.markdown() for greetings without backgrounds (faster, cleaner)
+    # A letter opens "Dear <to>," and ends with the sender's name; an empty name leaves its line out
+    align = letter_position(greeting)[1]
+    dear = _('display.dear', name=to_name) if to_name else ''
+    letter_to_bg = f'<div class="letter-to" style="text-align: {align}">{dear}</div>' if dear else ''
+    letter_to_plain = f'<div class="letter-to" style="text-align: left">{dear}</div>' if dear else ''
+    letter_from = f'<div class="letter-from" style="text-align: right">{from_name}</div>' if from_name else ''
+
     if background_html or background_style:
         # The message sits between two spacers: y% of the free space above it, the rest below
         y, align = letter_position(greeting)
@@ -525,6 +532,7 @@ def display_greeting_letter(greeting: Dict) -> None:
         .letter-space {{ min-height: 0; }}
         .letter-header {{ margin-bottom: 12px; }}
         .letter-container.with-background .letter-body {{ margin-bottom: 0; z-index: 2; }}
+        .letter-container.with-background .letter-to, .letter-container.with-background .letter-from {{ z-index: 2; }}
         .letter-footer {{ bottom: auto; left: auto; margin-top: 12px; }}
         @media (max-width: 420px) {{
           .letter-container {{ padding: 1.25rem; }}
@@ -533,11 +541,7 @@ def display_greeting_letter(greeting: Dict) -> None:
         </style>
         {container_opening_with_bg}
             {background_html}
-            <div class="letter-header">
-                <div class="letter-to"><strong>{_('display.to_label')}</strong> {to_name}</div>
-                <div class="letter-from"><strong>{_('display.from_label')}</strong> {from_name}</div>
-            </div>
-            {top_space}{body_html}{bottom_space}
+            {top_space}{letter_to_bg}{body_html}{letter_from}{bottom_space}
             <div class="letter-footer">
                 {_('display.created', date=greeting.get('created', '').split('T')[0])}
             </div>
@@ -550,13 +554,11 @@ def display_greeting_letter(greeting: Dict) -> None:
         # No background: use st.markdown() (inherits Streamlit CSS)
         html_content = f"""
         {container_opening}
-            <div class="letter-header">
-                <div class="letter-to"><strong>{_('display.to_label')}</strong> {to_name}</div>
-                <div class="letter-from"><strong>{_('display.from_label')}</strong> {from_name}</div>
-            </div>
+            {letter_to_plain}
             <div class="letter-body">
 {message_html}
             </div>
+            {letter_from}
             {icon_html}
             <div class="letter-footer">
                 {_('display.created', date=greeting.get('created', '').split('T')[0])}

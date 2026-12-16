@@ -88,7 +88,13 @@ Read from the code on 2026-12-16 (Streamlit 1.68.0).
 
 ## Done
 
-Nothing yet.
+- **Piece 1** (#113): `display_greeting_letter` has no `.letter-header` div.
+  It draws `<div class="letter-to" style="text-align: ALIGN">Dear X,</div>`
+  (plain letter: `text-align: left`) and
+  `<div class="letter-from" style="text-align: right">NAME</div>`, each left
+  out for an empty name. Background order: top spacer, Dear, body, sign-off,
+  bottom spacer, footer, icon. `display.dear` is in en/zh. Tests:
+  `streamlit/tests/test_letter_dear.py` (9).
 
 ## Piece 1: Dear and sign-off
 

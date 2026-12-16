@@ -60,9 +60,9 @@ Read from the code on 2026-12-16 (Streamlit 1.68.0).
   (no italic: the browser slants it). Each has `package/LICENSE`.
 - `streamlit/greeting_formats.py`: `create_holiday_greeting(..., text_y=0,
   text_align="center")` adds `text_align` when not `"center"`;
-  `encode_greeting_to_url` writes `wa=l` for left and `wa=r` for right;
-  `decode_greeting_from_url` maps `_ALIGN_PARAMS = {"l": "left", "c":
-  "center", "r": "right"}` and sets `text_align` only for left or right; values
+  since piece 1 `encode_greeting_to_url` writes `wa=c` for centre and `wa=r`
+  for right; `decode_greeting_from_url` maps `_ALIGN_PARAMS = {"l": "left", "c":
+  "center", "r": "right"}` and sets `text_align` only for center or right; values
   are read with `_message_position_param(query_params, key)`.
 - `streamlit/tabs/components.py`: `build_greeting_qr(..., text_y=0,
   text_align="center")`.
@@ -79,7 +79,9 @@ Read from the code on 2026-12-16 (Streamlit 1.68.0).
   Friend/escape strings with `text-align: center`),
   `tests/test_message_position_link.py` (the `(35, "center", "wy=35", "wa=")`
   case), `tests/test_guided_message_position.py` (default srcdoc has
-  `text-align: center`).
+  `text-align: center`). `tests/test_theme_config.py` pinned exactly six
+  `[[theme.fontFaces]]`; since piece 2 it checks the registered faces match the
+  `.woff2` files in `static/fonts/` and allows Lora and Caveat.
 - Checked in `AppTest` in this session: `st.segmented_control(...,
   selection_mode="multi", default=[])` returns a list, set with
   `.set_value(["bold", "italic"])`; `st.slider(..., format="%d%%")` runs.

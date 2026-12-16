@@ -76,8 +76,8 @@ def test_position_translations_exist_in_english_and_chinese():
     translations = json.loads((Path(__file__).resolve().parents[1] / "translations.json").read_text(encoding="utf-8"))
     expected = {
         "guided.flow.position.label": ("Move the message up or down", "上下移动祝福语"),
-        "guided.flow.position.help": ("0 sits under To and From. 100 sits just above the date.",
-                                      "0 在收件人和寄件人下方，100 在日期上方。"),
+        "guided.flow.position.help": ("0 puts the letter at the top. 100 puts it just above the date.",
+                                      "0 在最上方，100 在日期上方。"),
         "guided.flow.position.align": ("Line up the message", "祝福语对齐"),
         "guided.flow.position.align_left": ("Left", "左"),
         "guided.flow.position.align_center": ("Centre", "居中"),

@@ -35,7 +35,7 @@ def _init_fields() -> None:
     st.session_state.setdefault("guided_g_background", "")
     st.session_state.setdefault("guided_g_visible", "")
     st.session_state.setdefault("guided_g_text_y", 0)
-    st.session_state.setdefault("guided_g_text_align", "center")
+    st.session_state.setdefault("guided_g_text_align", "left")
 
 
 def _set_theme(theme: str) -> None:
@@ -253,7 +253,7 @@ def _render_generate_step() -> None:
     st.checkbox(_("guided.flow.all_sides"), key="guided_g_all_sides_input")
     # Where the message sits on a background letter (a plain letter has no picture to avoid)
     text_y = 0
-    text_align = "center"
+    text_align = "left"
     if background:
         text_y = st.slider(
             _("guided.flow.position.label"),
@@ -272,17 +272,20 @@ def _render_generate_step() -> None:
         text_align = st.segmented_control(
             _("guided.flow.position.align"),
             options=["left", "center", "right"],
-            default=st.session_state.get("guided_g_text_align", "center"),
+            default=st.session_state.get("guided_g_text_align", "left"),
             required=True,
             format_func=lambda value: align_labels[value],
             key="guided_g_text_align_input",
         )
         if text_align is None:
-            text_align = "center"
+            text_align = "left"
         st.session_state.guided_g_text_y = int(text_y)
         st.session_state.guided_g_text_align = text_align
     # Only a background letter carries a position; a plain card's link and letter stay as before
-    position = {"text_y": text_y, "text_align": text_align} if background else {}
+    # Left is the default, so it is left out like any other default
+    position = {"text_y": text_y} if background else {}
+    if background and text_align != "left":
+        position["text_align"] = text_align
     url, png_bytes, _stats = components.build_greeting_qr(
         from_name, to_name, message, theme,
         background=background, visible_message=visible_message,

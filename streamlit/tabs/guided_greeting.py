@@ -28,7 +28,7 @@ APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def _init_fields() -> None:
     """Start the greeting from today's seasonal sample."""
     demo = get_seasonal_demo()
-    st.session_state.setdefault("guided_g_theme", demo.theme)
+    st.session_state.setdefault("guided_g_theme", "general")
     st.session_state.setdefault("guided_g_from", demo.from_name)
     st.session_state.setdefault("guided_g_to", demo.to_name)
     st.session_state.setdefault("guided_g_message", demo.message)
@@ -48,19 +48,25 @@ def _theme_name_key(theme: str) -> str:
 
 
 def _render_theme_step() -> None:
-    """Occasion: one tile per theme, five to a row; the chosen one is primary."""
+    """Occasion: "No theme" first, then one tile per theme, five to a row; the chosen one is primary."""
     st.subheader(_("guided.steps.theme.title"))
     current = st.session_state.get("guided_g_theme", "general")
-    themes = [theme for theme in THEME_ICONS if theme != "general"]
+    themes = ["general"] + [theme for theme in THEME_ICONS if theme != "general"]
     for start in range(0, len(themes), 5):
         cols = st.columns(5)
         for col, theme in zip(cols, themes[start:start + 5]):
             with col:
                 # The translated name already starts with the theme's icon
+                if theme == "general":
+                    label = _("guided.theme.none")
+                    help_text = _("guided.theme.none_help")
+                else:
+                    label = _(_theme_name_key(theme))
+                    help_text = _("guided.greeting.theme_help", theme=theme.replace("_", " ").title())
                 st.button(
-                    _(_theme_name_key(theme)),
+                    label,
                     key=f"guided_theme_{theme}",
-                    help=_("guided.greeting.theme_help", theme=theme.replace("_", " ").title()),
+                    help=help_text,
                     width='stretch',
                     type="primary" if theme == current else "secondary",
                     on_click=_set_theme,

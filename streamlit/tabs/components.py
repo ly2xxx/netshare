@@ -90,7 +90,7 @@ def build_greeting_qr(
     visible_message: str = "",
     all_sides: bool = False,
     text_y: int = 0,
-    text_align: str = "center",
+    text_align: str = "left",
 ) -> Tuple[str, bytes, dict]:
     """The greeting's URL, its QR code as PNG bytes, and the URL's QR stats."""
     greeting = create_holiday_greeting(

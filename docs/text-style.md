@@ -109,6 +109,14 @@ Read from the code on 2026-12-16 (Streamlit 1.68.0).
   and Caveat in `static/fonts/` and `config.toml`. Tests:
   `tests/test_letter_text_style.py` (fixture `captured_markup` patches
   `st.markdown` and `components.html`).
+- Piece 3 (#138): `create_holiday_greeting` and `build_greeting_qr` take
+  `text_size`, `text_font`, `text_bold`, `text_italic`; links carry `ws`,
+  `wf=c|h`, `wb=1`, `wi=1` only when not default. The Send step shows the
+  size slider and the style and emphasis controls on every card (keys
+  `guided_g_text_size_input`, `guided_g_text_font_input`,
+  `guided_g_text_emphasis_input`; state `guided_g_text_size/font/bold/italic`).
+  Tests: `test_text_style_link.py`, `test_text_style_translations.py`,
+  `test_guided_text_style.py`. The epic is complete.
 
 ## Piece 1: Left by default
 

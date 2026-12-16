@@ -95,6 +95,13 @@ Read from the code on 2026-12-16 (Streamlit 1.68.0).
   out for an empty name. Background order: top spacer, Dear, body, sign-off,
   bottom spacer, footer, icon. `display.dear` is in en/zh. Tests:
   `streamlit/tests/test_letter_dear.py` (9).
+- **Piece 2** (#118): `guided_g_theme` defaults to `general`; the Occasion
+  step draws `guided_theme_general` first, labelled `guided.theme.none`
+  ("✉️ No theme") with help `guided.theme.none_help`. Tests:
+  `test_theme_buttons_start_with_no_theme_selected` and
+  `test_no_theme_translations_in_english_and_chinese` in
+  `test_guided_greeting.py`, and `streamlit/tests/test_no_theme.py` (5).
+  The epic is complete.
 
 ## Piece 1: Dear and sign-off
 

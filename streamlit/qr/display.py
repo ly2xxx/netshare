@@ -253,6 +253,23 @@ def letter_position(greeting: Dict) -> tuple[int, str]:
     return y, align
 
 
+def letter_text_style(greeting: Dict) -> tuple[int, str, bool, bool]:
+    """How the letter's words look: (size in percent, font, bold, italic)."""
+    size = greeting.get("text_size")
+    if isinstance(size, int) and not isinstance(size, bool):
+        size = max(80, min(160, size))
+    else:
+        size = 100
+
+    font = greeting.get("text_font")
+    if font not in ("clean", "classic", "handwritten"):
+        font = "clean"
+
+    bold = greeting.get("text_bold") is True
+    italic = greeting.get("text_italic") is True
+    return size, font, bold, italic
+
+
 def display_greeting_letter(greeting: Dict) -> None:
     """
     Display greeting in a letter format with optional background

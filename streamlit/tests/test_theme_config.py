@@ -86,12 +86,15 @@ def test_theme_config_static_serving_and_colours():
 
 def test_theme_font_faces_are_bundled():
     faces = _theme_config()["theme"]["fontFaces"]
-    assert len(faces) == 6
-    assert {Path(face["url"]).name for face in faces} == FONT_FILES
+    names = [Path(face["url"]).name for face in faces]
+    # The theme's own fonts are registered, and every bundled font file is
+    # registered exactly once (later epics add letter fonts beside them)
+    assert FONT_FILES <= set(names)
+    assert sorted(names) == sorted(path.name for path in FONT_DIR.glob("*.woff2"))
     for face in faces:
         assert face["url"].startswith("app/static/fonts/")
         assert (ROOT / "streamlit" / face["url"].removeprefix("app/")).is_file()
-        assert face["family"] in {"Bricolage Grotesque", "Atkinson Hyperlegible Next"}
+        assert face["family"] in {"Bricolage Grotesque", "Atkinson Hyperlegible Next", "Lora", "Caveat"}
         assert isinstance(face["weight"], int)
         assert face["style"] in {"normal", "italic"}
 

@@ -81,7 +81,9 @@ Read from the code on 2026-12-16 (Streamlit 1.68.0).
   case), `tests/test_guided_message_position.py` (default srcdoc has
   `text-align: center`). `tests/test_theme_config.py` pinned exactly six
   `[[theme.fontFaces]]`; since piece 2 it checks the registered faces match the
-  `.woff2` files in `static/fonts/` and allows Lora and Caveat.
+  `.woff2` files in `static/fonts/` and allows Lora and Caveat. Before piece 3,
+  `tests/test_guided_message_position.py` found the position controls by index
+  (`at.slider[0]`, one `button_group`); it now finds them by widget key.
 - Checked in `AppTest` in this session: `st.segmented_control(...,
   selection_mode="multi", default=[])` returns a list, set with
   `.set_value(["bold", "italic"])`; `st.slider(..., format="%d%%")` runs.

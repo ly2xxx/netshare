@@ -46,6 +46,42 @@ url = "app/static/fonts/atkinson-hyperlegible-next-latin-700-italic.woff2"
 weight = 700
 style = "italic"
 
+[[theme.fontFaces]]
+family = "Lora"
+url = "app/static/fonts/lora-latin-400-normal.woff2"
+weight = 400
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Lora"
+url = "app/static/fonts/lora-latin-400-italic.woff2"
+weight = 400
+style = "italic"
+
+[[theme.fontFaces]]
+family = "Lora"
+url = "app/static/fonts/lora-latin-700-normal.woff2"
+weight = 700
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Lora"
+url = "app/static/fonts/lora-latin-700-italic.woff2"
+weight = 700
+style = "italic"
+
+[[theme.fontFaces]]
+family = "Caveat"
+url = "app/static/fonts/caveat-latin-400-normal.woff2"
+weight = 400
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Caveat"
+url = "app/static/fonts/caveat-latin-700-normal.woff2"
+weight = 700
+style = "normal"
+
 [server]
 headless = true
 port = 8501

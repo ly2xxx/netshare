@@ -87,7 +87,15 @@ Read from the code on 2026-12-16 (Streamlit 1.68.0).
 
 ## Done
 
-Nothing yet.
+- Piece 1 (#124): Left is the default alignment. `letter_position` returns
+  `"left"` for a missing or unknown value; `create_holiday_greeting` and
+  `build_greeting_qr` default `text_align="left"` and store it only when not
+  left; links write `wa=c` / `wa=r` and nothing for left, and decode only
+  `c`/`r`. The Send step starts on Left and puts `text_align` in its
+  `position` mapping (spread into `build_greeting_qr` and the letter dict)
+  only when it is not left. Tests: `tests/test_text_style_left_default.py`,
+  `tests/test_guided_left_default.py`; the four center-pinning test files now
+  expect left.
 
 ## Piece 1: Left by default
 

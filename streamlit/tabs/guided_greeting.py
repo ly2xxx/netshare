@@ -36,6 +36,10 @@ def _init_fields() -> None:
     st.session_state.setdefault("guided_g_visible", "")
     st.session_state.setdefault("guided_g_text_y", 0)
     st.session_state.setdefault("guided_g_text_align", "left")
+    st.session_state.setdefault("guided_g_text_size", 100)
+    st.session_state.setdefault("guided_g_text_font", "clean")
+    st.session_state.setdefault("guided_g_text_bold", False)
+    st.session_state.setdefault("guided_g_text_italic", False)
 
 
 def _set_theme(theme: str) -> None:
@@ -251,6 +255,56 @@ def _render_generate_step() -> None:
         st.warning(_("guided.background.invalid_link_ignored"))
 
     st.checkbox(_("guided.flow.all_sides"), key="guided_g_all_sides_input")
+    # How big the words are and how they look, on every card
+    text_size = st.slider(
+        _("guided.flow.text.size"),
+        min_value=80,
+        max_value=160,
+        value=st.session_state.get("guided_g_text_size", 100),
+        step=10,
+        format="%d%%",
+        key="guided_g_text_size_input",
+    )
+    font_labels = {
+        "clean": _("guided.flow.text.font_clean"),
+        "classic": _("guided.flow.text.font_classic"),
+        "handwritten": _("guided.flow.text.font_handwritten"),
+    }
+    text_font = st.segmented_control(
+        _("guided.flow.text.font"),
+        options=["clean", "classic", "handwritten"],
+        default=st.session_state.get("guided_g_text_font", "clean"),
+        required=True,
+        format_func=lambda value: font_labels[value],
+        key="guided_g_text_font_input",
+    )
+    emphasis_labels = {
+        "bold": _("guided.flow.text.bold"),
+        "italic": _("guided.flow.text.italic"),
+    }
+    emphasis = st.segmented_control(
+        _("guided.flow.text.emphasis"),
+        options=["bold", "italic"],
+        selection_mode="multi",
+        default=[name for name in ("bold", "italic")
+                 if st.session_state.get(f"guided_g_text_{name}", False)],
+        format_func=lambda value: emphasis_labels[value],
+        key="guided_g_text_emphasis_input",
+    )
+    st.session_state.guided_g_text_size = int(text_size)
+    st.session_state.guided_g_text_font = str(text_font or "clean")
+    st.session_state.guided_g_text_bold = "bold" in (emphasis or [])
+    st.session_state.guided_g_text_italic = "italic" in (emphasis or [])
+    # Only what differs from the default goes into the link and the letter
+    text_style = {}
+    if st.session_state.guided_g_text_size != 100:
+        text_style["text_size"] = st.session_state.guided_g_text_size
+    if st.session_state.guided_g_text_font != "clean":
+        text_style["text_font"] = st.session_state.guided_g_text_font
+    if st.session_state.guided_g_text_bold:
+        text_style["text_bold"] = True
+    if st.session_state.guided_g_text_italic:
+        text_style["text_italic"] = True
     # Where the message sits on a background letter (a plain letter has no picture to avoid)
     text_y = 0
     text_align = "left"
@@ -291,6 +345,7 @@ def _render_generate_step() -> None:
         background=background, visible_message=visible_message,
         all_sides=bool(st.session_state.get("guided_g_all_sides_input", False)),
         **position,
+        **text_style,
     )
     _mark_generated()
     emoji = THEME_ICONS.get(theme) or "✉️"
@@ -321,6 +376,7 @@ def _render_generate_step() -> None:
             "background": background,
             "created": datetime.now().strftime("%Y-%m-%d"),
             **position,
+            **text_style,
         })
 
     st.code(url, language=None)

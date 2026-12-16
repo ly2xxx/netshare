@@ -75,6 +75,19 @@ def encode_greeting_to_url(greeting: Dict, base_url: str = GREETING_APP_URL) -> 
         params["wa"] = "c"
     elif text_align == "right":
         params["wa"] = "r"
+    # Size and style of the words: each written only when not the default
+    text_size = greeting.get("text_size")
+    if isinstance(text_size, int) and not isinstance(text_size, bool):
+        text_size = max(_TEXT_SIZE_MIN, min(_TEXT_SIZE_MAX, text_size))
+        if text_size != _TEXT_SIZE_DEFAULT:
+            params["ws"] = str(text_size)
+    text_font = greeting.get("text_font")
+    if text_font in _TEXT_FONT_PARAMS:
+        params["wf"] = _TEXT_FONT_PARAMS[text_font]
+    if greeting.get("text_bold") is True:
+        params["wb"] = "1"
+    if greeting.get("text_italic") is True:
+        params["wi"] = "1"
     
     query = urlencode(params, safe='')
     
@@ -85,6 +98,13 @@ def encode_greeting_to_url(greeting: Dict, base_url: str = GREETING_APP_URL) -> 
 
 
 _ALIGN_PARAMS = {"l": "left", "c": "center", "r": "right"}
+
+# Size and style of the letter's words (same rules as qr.display.letter_text_style)
+_TEXT_SIZE_DEFAULT = 100
+_TEXT_SIZE_MIN = 80
+_TEXT_SIZE_MAX = 160
+_TEXT_FONT_PARAMS = {"classic": "c", "handwritten": "h"}
+_TEXT_FONT_DECODE = {"c": "classic", "h": "handwritten"}
 
 
 def _message_position_param(query_params: Dict, key: str) -> str:
@@ -161,6 +181,18 @@ def decode_greeting_from_url(query_params: Dict) -> Optional[Dict]:
         text_align = _ALIGN_PARAMS.get(_message_position_param(query_params, "wa"))
         if text_align in ("center", "right"):
             greeting["text_align"] = text_align
+        ws = _message_position_param(query_params, "ws")
+        if ws and ws.isdigit():
+            text_size = max(_TEXT_SIZE_MIN, min(_TEXT_SIZE_MAX, int(ws)))
+            if text_size != _TEXT_SIZE_DEFAULT:
+                greeting["text_size"] = text_size
+        text_font = _TEXT_FONT_DECODE.get(_message_position_param(query_params, "wf"))
+        if text_font:
+            greeting["text_font"] = text_font
+        if _message_position_param(query_params, "wb") == "1":
+            greeting["text_bold"] = True
+        if _message_position_param(query_params, "wi") == "1":
+            greeting["text_italic"] = True
         return greeting
     except Exception:
         return None
@@ -174,6 +206,10 @@ def create_holiday_greeting(
     background: str = "",
     text_y: int = 0,
     text_align: str = "left",
+    text_size: int = 100,
+    text_font: str = "clean",
+    text_bold: bool = False,
+    text_italic: bool = False,
 ) -> Dict:
     """
     Create a structured holiday greeting payload
@@ -200,6 +236,14 @@ def create_holiday_greeting(
         greeting["text_y"] = text_y
     if text_align != "left":
         greeting["text_align"] = text_align
+    if text_size != 100:
+        greeting["text_size"] = text_size
+    if text_font != "clean":
+        greeting["text_font"] = text_font
+    if text_bold:
+        greeting["text_bold"] = True
+    if text_italic:
+        greeting["text_italic"] = True
     return greeting
 
 

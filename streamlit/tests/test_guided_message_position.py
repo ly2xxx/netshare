@@ -35,16 +35,32 @@ def _shown_url(at: AppTest) -> str:
     raise AssertionError("no greeting URL shown")
 
 
+def _widget(at: AppTest, kind: str, key: str):
+    """The widget with this key, or None (found by key, so other controls on the step don't matter)."""
+    for element in at.get(kind):
+        if getattr(element, "key", None) == key:
+            return element
+    return None
+
+
+def _position_slider(at: AppTest):
+    return _widget(at, "slider", "guided_g_text_y_input")
+
+
+def _align_control(at: AppTest):
+    return _widget(at, "button_group", "guided_g_text_align_input")
+
+
 def _letter_srcdoc(at: AppTest) -> str:
     return at.get("iframe")[0].proto.srcdoc
 
 
 def test_send_background_shows_position_controls_and_updates_url_and_letter():
     at = _run("seeberger.jpg")
-    assert len(at.slider) == 1
-    assert len(at.get("button_group")) == 1
-    at.slider[0].set_value(60)
-    at.get("button_group")[0].set_value("right")
+    assert _position_slider(at) is not None
+    assert _align_control(at) is not None
+    _position_slider(at).set_value(60)
+    _align_control(at).set_value("right")
     at.run(timeout=20)
     assert not at.exception
     url = _shown_url(at)
@@ -67,15 +83,15 @@ def test_send_background_defaults_omit_url_params_and_use_default_layout():
 
 def test_send_without_background_hides_controls_and_omits_url_params():
     at = _run("")
-    assert len(at.slider) == 0
-    assert len(at.get("button_group")) == 0
+    assert _position_slider(at) is None
+    assert _align_control(at) is None
     url = _shown_url(at)
     assert "wy=" not in url and "wa=" not in url
 
 
 def test_send_step_left_default_has_no_wa():
     at = _run("seeberger.jpg")
-    assert at.get("button_group")[0].value == "left"
+    assert _align_control(at).value == "left"
     assert "wa=" not in _shown_url(at)
     assert '<div class="letter-body" style="text-align: left">' in _letter_srcdoc(at)
 
@@ -83,7 +99,7 @@ def test_send_step_left_default_has_no_wa():
 def test_send_step_center_right_still_encode():
     at = _run("seeberger.jpg")
     for value, param in (("center", "wa=c"), ("right", "wa=r")):
-        at.get("button_group")[0].set_value(value)
+        _align_control(at).set_value(value)
         at.run(timeout=20)
         assert not at.exception
         assert param in _shown_url(at)

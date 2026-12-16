@@ -91,8 +91,22 @@ def build_greeting_qr(
     all_sides: bool = False,
     text_y: int = 0,
     text_align: str = "left",
+    text_size: int = 100,
+    text_font: str = "clean",
+    text_bold: bool = False,
+    text_italic: bool = False,
 ) -> Tuple[str, bytes, dict]:
     """The greeting's URL, its QR code as PNG bytes, and the URL's QR stats."""
+    # Only what differs from the default is passed on
+    text_style = {}
+    if text_size != 100:
+        text_style["text_size"] = text_size
+    if text_font != "clean":
+        text_style["text_font"] = text_font
+    if text_bold:
+        text_style["text_bold"] = True
+    if text_italic:
+        text_style["text_italic"] = True
     greeting = create_holiday_greeting(
         from_name=from_name,
         to_name=to_name,
@@ -101,6 +115,7 @@ def build_greeting_qr(
         background=background,
         text_y=text_y,
         text_align=text_align,
+        **text_style,
     )
     greeting_url = encode_greeting_to_url(greeting)
     stats = get_greeting_stats(greeting_url)

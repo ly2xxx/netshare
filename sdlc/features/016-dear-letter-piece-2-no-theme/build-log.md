@@ -5,7 +5,7 @@
 - Files changed: `streamlit/tabs/guided_greeting.py` (`guided_g_theme` defaults to `general`; Occasion step draws `general` first with its own label and help), `streamlit/translations.json` (`guided.theme.none`, `guided.theme.none_help` in en/zh), `streamlit/tests/test_guided_greeting.py` (theme tile test rewritten as `test_theme_buttons_start_with_no_theme_selected`; `test_no_theme_translations_in_english_and_chinese` added).
 - Verify: `python -m pytest streamlit/tests/test_guided_greeting.py -v`: 35 passed; whole suite 228 passed. Phase check: exit 0. Phase PR #116 merged.
 - Deviations:
-  - The plan wrote the other tiles' help as `theme=_(_theme_name_key(theme))` while saying "keep the existing label/help exactly as today". Today's code passes `theme=theme.replace("_", " ").title()`, and `test_theme_help_uses_display_name` pins it, so that form is kept.
+  - The plan wrote the other tiles' help as `theme=_(_theme_name_key(theme))` while saying "keep the existing label/help exactly as today". Today's code passes `theme=theme.replace("_", " ").title()`, and `test_theme_help_uses_translated_theme_text` pins it ("Fireworks"), so that form is kept.
   - The plan's test reads `.type` on buttons; AppTest exposes it as `.proto.type`, as the existing tests use. The ten other labels are checked against `translations.json` (the existing test had no literals).
 
 ## Phase 2: No theme regression tests

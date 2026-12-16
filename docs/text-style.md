@@ -98,6 +98,15 @@ Read from the code on 2026-12-16 (Streamlit 1.68.0).
   only when it is not left. Tests: `tests/test_text_style_left_default.py`,
   `tests/test_guided_left_default.py`; the four center-pinning test files now
   expect left.
+- Piece 2 (#131): `qr.display.letter_text_style(greeting) -> (size, font,
+  bold, italic)`; `display_greeting_letter` adds `--letter-scale`,
+  `--letter-font`, `--letter-weight`, `--letter-style` to the container's
+  inline style only when not default (plain: `<div class="letter-container"
+  style="...">`). Rules `_LETTER_STYLE_CSS` / `_LETTER_FONT_FACES` in
+  `display.py` and the same two rules at the end of `config.CSS_STYLES`. Lora
+  and Caveat in `static/fonts/` and `config.toml`. Tests:
+  `tests/test_letter_text_style.py` (fixture `captured_markup` patches
+  `st.markdown` and `components.html`).
 
 ## Piece 1: Left by default
 

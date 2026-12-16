@@ -17,23 +17,23 @@ def test_image_size_reads_seeberger_dimensions():
     assert _image_size(str(STREAMLIT_DIR / "gif" / "seeberger.jpg")) == (1752, 2336)
 
 
-def test_letter_position_defaults_to_top_center():
-    assert letter_position({}) == (0, "center")
-    assert letter_position({"text_y": None, "text_align": None}) == (0, "center")
+def test_letter_position_defaults_to_top_left():
+    assert letter_position({}) == (0, "left")
+    assert letter_position({"text_y": None, "text_align": None}) == (0, "left")
 
 
 def test_letter_position_clamps_and_rejects_non_integers():
-    assert letter_position({"text_y": 150}) == (100, "center")
-    assert letter_position({"text_y": -5}) == (0, "center")
-    assert letter_position({"text_y": "x"}) == (0, "center")
-    assert letter_position({"text_y": 40.5}) == (0, "center")
+    assert letter_position({"text_y": 150}) == (100, "left")
+    assert letter_position({"text_y": -5}) == (0, "left")
+    assert letter_position({"text_y": "x"}) == (0, "left")
+    assert letter_position({"text_y": 40.5}) == (0, "left")
 
 
 def test_letter_position_accepts_valid_alignment():
     for align in ("left", "center", "right"):
         assert letter_position({"text_align": align}) == (0, align)
     for bad in ("justify", "x", None):
-        assert letter_position({"text_align": bad}) == (0, "center")
+        assert letter_position({"text_align": bad}) == (0, "left")
 
 
 BG = {"message": "Hello", "from": "A", "to": "B", "theme": "general", "background": "seeberger.jpg"}
@@ -81,7 +81,7 @@ def test_video_background_has_no_aspect_ratio():
 
 def test_background_letter_default_layout_and_message():
     srcdoc = _render_html(BG)
-    body = '<div class="letter-body" style="text-align: center">Hello</div>'
+    body = '<div class="letter-body" style="text-align: left">Hello</div>'
     assert srcdoc.index(TOP) < srcdoc.index(body) < srcdoc.index(BOTTOM)
     assert re.search(r"\.letter-header\s*\{\s*margin-bottom:\s*12px;", srcdoc)
 
@@ -102,8 +102,8 @@ def test_background_letter_alignment_values():
 
 def test_background_letter_empty_message_has_no_blank_line():
     srcdoc = _render_html({**BG, "message": ""})
-    assert '<div class="letter-body" style="text-align: center"></div>' in srcdoc
-    assert '<div class="letter-body" style="text-align: center">\n' not in srcdoc
+    assert '<div class="letter-body" style="text-align: left"></div>' in srcdoc
+    assert '<div class="letter-body" style="text-align: left">\n' not in srcdoc
 
 
 def test_background_letter_css_layering_and_footer():

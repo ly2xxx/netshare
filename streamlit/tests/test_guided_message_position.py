@@ -61,7 +61,8 @@ def test_send_background_defaults_omit_url_params_and_use_default_layout():
     srcdoc = _letter_srcdoc(at)
     assert 'style="flex-grow: 0"' in srcdoc
     assert 'style="flex-grow: 100"' in srcdoc
-    assert "text-align: center" in srcdoc
+    assert "text-align: left" in srcdoc
+    assert "text-align: center" not in srcdoc
 
 
 def test_send_without_background_hides_controls_and_omits_url_params():
@@ -70,6 +71,28 @@ def test_send_without_background_hides_controls_and_omits_url_params():
     assert len(at.get("button_group")) == 0
     url = _shown_url(at)
     assert "wy=" not in url and "wa=" not in url
+
+
+def test_send_step_left_default_has_no_wa():
+    at = _run("seeberger.jpg")
+    assert at.get("button_group")[0].value == "left"
+    assert "wa=" not in _shown_url(at)
+    assert '<div class="letter-body" style="text-align: left">' in _letter_srcdoc(at)
+
+
+def test_send_step_center_right_still_encode():
+    at = _run("seeberger.jpg")
+    for value, param in (("center", "wa=c"), ("right", "wa=r")):
+        at.get("button_group")[0].set_value(value)
+        at.run(timeout=20)
+        assert not at.exception
+        assert param in _shown_url(at)
+        assert f'<div class="letter-body" style="text-align: {value}">' in _letter_srcdoc(at)
+
+
+def test_send_step_no_background_default_has_no_wa():
+    at = _run("")
+    assert "wa=" not in _shown_url(at)
 
 
 def test_position_translations_exist_in_english_and_chinese():

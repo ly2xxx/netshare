@@ -109,32 +109,63 @@ def test_funnel_entry_and_return_preserve_guided_keys():
     assert "guided_g_theme" in at.session_state
 
 
-def test_theme_buttons_exclude_general_and_selected_is_primary():
-    import inspect
-    from tabs import guided_greeting
+THEME_ORDER = [
+    "guided_theme_general", "guided_theme_snowflake", "guided_theme_fireworks", "guided_theme_lights",
+    "guided_theme_stars", "guided_theme_confetti", "guided_theme_champagne", "guided_theme_hearts",
+    "guided_theme_valentine", "guided_theme_farewell", "guided_theme_burn_after_read",
+]
 
+
+def _theme_buttons(at):
+    return {b.key: b for b in at.button if b.key and b.key.startswith("guided_theme_")}
+
+
+def test_theme_buttons_start_with_no_theme_selected():
     at = _open_greeting()
     translations = _load_translations()["en"]
-    theme_keys = {k for k in _keys(at) if k and k.startswith("guided_theme_")}
-    expected = {f"guided_theme_{t}" for t in THEME_ICONS if t != "general"}
-    assert theme_keys == expected
-    assert "guided_theme_general" not in theme_keys
-    for theme, emoji in THEME_ICONS.items():
-        if theme == "general":
-            continue
+    assert at.session_state["guided_g_theme"] == "general"
+    theme_keys = [key for key in _keys(at) if key and key.startswith("guided_theme_")]
+    assert theme_keys == THEME_ORDER
+    by_key = _theme_buttons(at)
+    assert by_key["guided_theme_general"].proto.type == "primary"
+    assert by_key["guided_theme_general"].label == "✉️ No theme"
+    assert by_key["guided_theme_general"].help == "Send the card without a theme icon"
+    assert all(by_key[key].proto.type == "secondary" for key in theme_keys[1:])
+    for key in theme_keys[1:]:
+        theme = key[len("guided_theme_"):]
         name_key = "components.themes.burn" if theme == "burn_after_read" else f"components.themes.{theme}"
-        label = at.button(key=f"guided_theme_{theme}").label
-        assert emoji in label and translations[name_key] in label, theme
+        assert by_key[key].label == translations[name_key], theme
+        assert THEME_ICONS[theme] in by_key[key].label, theme
 
-    selected = get_seasonal_demo().theme
-    assert at.button(key=f"guided_theme_{selected}").proto.type == "primary"
-    other = next(k for k in sorted(expected) if k != f"guided_theme_{selected}")
-    assert at.button(key=other).proto.type == "secondary"
+    at = by_key["guided_theme_snowflake"].click().run(timeout=30)
+    by_key = _theme_buttons(at)
+    assert at.session_state["guided_g_theme"] == "snowflake"
+    assert by_key["guided_theme_snowflake"].proto.type == "primary"
+    assert by_key["guided_theme_general"].proto.type == "secondary"
 
-    at.button(key=other).click().run(timeout=30)
-    assert at.session_state["guided_g_theme"] == other[len("guided_theme_"):]
-    assert at.button(key=other).proto.type == "primary"
-    assert "st.columns(5)" in inspect.getsource(guided_greeting._render_theme_step)
+    at = by_key["guided_theme_general"].click().run(timeout=30)
+    by_key = _theme_buttons(at)
+    assert at.session_state["guided_g_theme"] == "general"
+    assert by_key["guided_theme_general"].proto.type == "primary"
+    assert by_key["guided_theme_snowflake"].proto.type == "secondary"
+
+
+def _say(language: str, call: str) -> str:
+    at = AppTest.from_string(
+        "import streamlit as st\n"
+        "from i18n import get_text as _\n"
+        f"st.session_state['language'] = {language!r}\n"
+        f"st.write({call})\n"
+    ).run(timeout=20)
+    assert not at.exception
+    return at.markdown[0].value
+
+
+def test_no_theme_translations_in_english_and_chinese():
+    assert _say("en", '_("guided.theme.none")') == "✉️ No theme"
+    assert _say("en", '_("guided.theme.none_help")') == "Send the card without a theme icon"
+    assert _say("zh", '_("guided.theme.none")') == "✉️ 无主题"
+    assert _say("zh", '_("guided.theme.none_help")') == "不带主题图标发送贺卡"
 
 
 def test_background_options_and_preview():

@@ -249,7 +249,7 @@ def letter_position(greeting: Dict) -> tuple[int, str]:
     else:
         y = 0
     raw_align = greeting.get("text_align")
-    align = raw_align if raw_align in ("left", "center", "right") else "center"
+    align = raw_align if raw_align in ("left", "center", "right") else "left"
     return y, align
 
 

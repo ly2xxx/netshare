@@ -33,7 +33,7 @@ def test_position_help_translations():
 
 BG = {"to": "Andreas", "from": "Linda", "message": "Hello", "theme": "snowflake",
       "background": "seeberger.jpg", "created": "2026-12-15"}
-DEAR = '<div class="letter-to" style="text-align: center">Dear Andreas,</div>'
+DEAR = '<div class="letter-to" style="text-align: left">Dear Andreas,</div>'
 SIGN = '<div class="letter-from" style="text-align: right">Linda</div>'
 LAYER = ".letter-container.with-background .letter-to, .letter-container.with-background .letter-from { z-index: 2; }"
 
@@ -65,7 +65,7 @@ def test_background_letter_has_dear_signoff_and_no_header():
     assert 'class="letter-header"' not in srcdoc
     assert LAYER in srcdoc
     _in_order(srcdoc, '<div class="letter-space" style="flex-grow: 0"></div>', DEAR,
-              '<div class="letter-body" style="text-align: center">Hello</div>', SIGN,
+              '<div class="letter-body" style="text-align: left">Hello</div>', SIGN,
               '<div class="letter-space" style="flex-grow: 100"></div>', '<div class="letter-footer"',
               'class="letter-watermark"')
 
@@ -85,13 +85,13 @@ def test_background_letter_omits_empty_to_or_from():
 def test_background_letter_missing_names_default_to_friend_and_me():
     greeting = {k: v for k, v in BG.items() if k not in ("to", "from")}
     srcdoc = _background_srcdoc(greeting)
-    assert '<div class="letter-to" style="text-align: center">Dear Friend,</div>' in srcdoc
+    assert '<div class="letter-to" style="text-align: left">Dear Friend,</div>' in srcdoc
     assert '<div class="letter-from" style="text-align: right">Me</div>' in srcdoc
 
 
 def test_background_letter_escapes_names():
     srcdoc = _background_srcdoc({**BG, "to": "<b>A</b>", "from": "<b>A</b>"})
-    assert '<div class="letter-to" style="text-align: center">Dear &lt;b&gt;A&lt;/b&gt;,</div>' in srcdoc
+    assert '<div class="letter-to" style="text-align: left">Dear &lt;b&gt;A&lt;/b&gt;,</div>' in srcdoc
     assert '<div class="letter-from" style="text-align: right">&lt;b&gt;A&lt;/b&gt;</div>' in srcdoc
     assert "<b>A</b>" not in srcdoc
 

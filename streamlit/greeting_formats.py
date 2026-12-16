@@ -71,8 +71,8 @@ def encode_greeting_to_url(greeting: Dict, base_url: str = GREETING_APP_URL) -> 
         if text_y != 0:
             params["wy"] = str(text_y)
     text_align = greeting.get("text_align")
-    if text_align == "left":
-        params["wa"] = "l"
+    if text_align == "center":
+        params["wa"] = "c"
     elif text_align == "right":
         params["wa"] = "r"
     
@@ -159,7 +159,7 @@ def decode_greeting_from_url(query_params: Dict) -> Optional[Dict]:
             if text_y != 0:
                 greeting["text_y"] = text_y
         text_align = _ALIGN_PARAMS.get(_message_position_param(query_params, "wa"))
-        if text_align in ("left", "right"):
+        if text_align in ("center", "right"):
             greeting["text_align"] = text_align
         return greeting
     except Exception:
@@ -173,7 +173,7 @@ def create_holiday_greeting(
     theme: str = "general",
     background: str = "",
     text_y: int = 0,
-    text_align: str = "center",
+    text_align: str = "left",
 ) -> Dict:
     """
     Create a structured holiday greeting payload
@@ -198,7 +198,7 @@ def create_holiday_greeting(
         greeting["background"] = background
     if text_y != 0:
         greeting["text_y"] = text_y
-    if text_align != "center":
+    if text_align != "left":
         greeting["text_align"] = text_align
     return greeting
 

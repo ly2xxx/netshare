@@ -218,5 +218,7 @@ CSS_STYLES = """
     @media (prefers-reduced-motion: reduce) {
         * { transition: none !important; animation: none !important; }
     }
+    .letter-to, .letter-from { font-family: var(--letter-font, 'Bricolage Grotesque', sans-serif); font-size: calc(1.1em * var(--letter-scale, 1)); font-weight: var(--letter-weight, 600); font-style: var(--letter-style, normal); }
+    .letter-body { font-family: var(--letter-font, 'Atkinson Hyperlegible Next', sans-serif); font-size: calc(1.25em * var(--letter-scale, 1)); font-weight: var(--letter-weight, 400); font-style: var(--letter-style, normal); }
 </style>
 """ % PALETTE

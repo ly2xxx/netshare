@@ -26,6 +26,56 @@ from utils.image_utils import get_img_as_base64
 from utils.safe_html import escape_text
 from utils.file_utils import get_all_available_backgrounds
 
+
+# Letter fonts for the Classic and Handwritten styles (the background letter
+# runs in its own frame, so it declares them itself)
+_LETTER_FONT_FACES = """
+@font-face {
+    font-family: 'Lora';
+    src: url('app/static/fonts/lora-latin-400-normal.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+}
+@font-face {
+    font-family: 'Lora';
+    src: url('app/static/fonts/lora-latin-400-italic.woff2') format('woff2');
+    font-weight: 400;
+    font-style: italic;
+}
+@font-face {
+    font-family: 'Lora';
+    src: url('app/static/fonts/lora-latin-700-normal.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+}
+@font-face {
+    font-family: 'Lora';
+    src: url('app/static/fonts/lora-latin-700-italic.woff2') format('woff2');
+    font-weight: 700;
+    font-style: italic;
+}
+@font-face {
+    font-family: 'Caveat';
+    src: url('app/static/fonts/caveat-latin-400-normal.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+}
+@font-face {
+    font-family: 'Caveat';
+    src: url('app/static/fonts/caveat-latin-700-normal.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+}
+"""
+
+# The words take the size and style the greeting asks for, through variables
+# set on the letter's container; with none set they look as before
+_LETTER_STYLE_CSS = """
+.letter-to, .letter-from { font-family: var(--letter-font, 'Bricolage Grotesque', sans-serif); font-size: calc(1.1em * var(--letter-scale, 1)); font-weight: var(--letter-weight, 600); font-style: var(--letter-style, normal); }
+.letter-body { font-family: var(--letter-font, 'Atkinson Hyperlegible Next', sans-serif); font-size: calc(1.25em * var(--letter-scale, 1)); font-weight: var(--letter-weight, 400); font-style: var(--letter-style, normal); }
+@media (max-width: 420px) { .letter-body { font-size: calc(1.05em * var(--letter-scale, 1)); } }
+"""
+
 # The animated QR web component, pinned to one version and to its exact bytes (SRI).
 QR_CODE_JS_URL: str = "https://unpkg.com/@bitjson/qr-code@1.0.2/dist/qr-code.js"
 QR_CODE_JS_SRI: str = "sha384-6tFGWieLoO/I0wZXrK9oVlzTYKsiMA4skHQ/G5qKQIPquxlRT8PHvBJrgUaF9PDO"
@@ -402,6 +452,25 @@ def display_greeting_letter(greeting: Dict) -> None:
     # Combine styles
     final_style = f"{background_style} {additional_style}".strip() if (background_style or additional_style) else ""
 
+    # Size and style of the words, only what differs from the default
+    size, font_name, bold, italic = letter_text_style(greeting)
+    letter_decls: list[str] = []
+    if size != 100:
+        letter_decls.append(f"--letter-scale: {size / 100:g};")
+    if font_name == "classic":
+        letter_decls.append("--letter-font: 'Lora', serif;")
+    elif font_name == "handwritten":
+        letter_decls.append("--letter-font: 'Caveat', cursive;")
+    if bold:
+        letter_decls.append("--letter-weight: 700;")
+    if italic:
+        letter_decls.append("--letter-style: italic;")
+    letter_style = " ".join(letter_decls)
+    if letter_style:
+        if final_style and not final_style.endswith(";"):
+            final_style += ";"
+        final_style = f"{final_style} {letter_style}".strip()
+
     # Construct opening div tag with or without style
     if final_style:
         container_opening = f'<div class="letter-container" style="{final_style}">'
@@ -451,6 +520,7 @@ def display_greeting_letter(greeting: Dict) -> None:
             src: url('app/static/fonts/atkinson-hyperlegible-next-latin-700-normal.woff2') format('woff2'); }}
         @font-face {{ font-family: 'Atkinson Hyperlegible Next'; font-weight: 700; font-style: italic; font-display: swap;
             src: url('app/static/fonts/atkinson-hyperlegible-next-latin-700-italic.woff2') format('woff2'); }}
+        {_LETTER_FONT_FACES}
         .letter-container {{
             background: #FFFFFF;
             color: #1D2B4F;
@@ -555,6 +625,7 @@ def display_greeting_letter(greeting: Dict) -> None:
           .letter-container {{ padding: 1.25rem; }}
           .letter-body {{ font-size: 1.05em; line-height: 1.45; }}
         }}
+        {_LETTER_STYLE_CSS}
         </style>
         {container_opening_with_bg}
             {background_html}

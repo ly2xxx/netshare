@@ -66,8 +66,8 @@ def test_background_letter_has_dear_signoff_and_no_header():
     assert LAYER in srcdoc
     _in_order(srcdoc, '<div class="letter-space" style="flex-grow: 0"></div>', DEAR,
               '<div class="letter-body" style="text-align: left">Hello</div>', SIGN,
-              '<div class="letter-space" style="flex-grow: 100"></div>', '<div class="letter-footer"',
-              'class="letter-watermark"')
+              '<div class="letter-space" style="flex-grow: 100"></div>', 'class="letter-watermark"')
+    assert '<div class="letter-footer"' not in srcdoc
 
 
 def test_background_letter_right_aligns_greeting():
@@ -103,7 +103,8 @@ def test_plain_letter_has_dear_and_signoff_without_header():
     assert plain_dear in markup and SIGN in markup
     assert "To:" not in markup and "From:" not in markup
     assert 'class="letter-header"' not in markup
-    _in_order(markup, plain_dear, "letter-body", SIGN, "letter-watermark", "letter-footer")
+    _in_order(markup, plain_dear, "letter-body", SIGN, "letter-watermark")
+    assert '<div class="letter-footer"' not in markup
 
 
 def test_config_css_has_letter_name_layering_and_keeps_header_rules():

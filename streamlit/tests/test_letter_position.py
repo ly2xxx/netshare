@@ -112,7 +112,7 @@ def test_background_letter_css_layering_and_footer():
     assert re.search(r"\.letter-watermark\s*\{[^}]*z-index:\s*1;", srcdoc)
     assert re.search(r"\.letter-footer\s*\{[^}]*bottom:\s*auto;[^}]*left:\s*auto;[^}]*margin-top:\s*12px;", srcdoc)
     assert srcdoc.index(BOTTOM) > srcdoc.index('<div class="letter-body"')
-    assert srcdoc.index(BOTTOM) < srcdoc.index('<div class="letter-footer"')
+    assert '<div class="letter-footer"' not in srcdoc
 
 
 def test_background_letter_narrow_media_query():

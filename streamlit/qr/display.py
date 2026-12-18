@@ -630,9 +630,6 @@ def display_greeting_letter(greeting: Dict) -> None:
         {container_opening_with_bg}
             {background_html}
             {top_space}{letter_to_bg}{body_html}{letter_from}{bottom_space}
-            <div class="letter-footer">
-                {_('display.created', date=greeting.get('created', '').split('T')[0])}
-            </div>
             {icon_html}
         </div>
         """
@@ -648,9 +645,6 @@ def display_greeting_letter(greeting: Dict) -> None:
             </div>
             {letter_from}
             {icon_html}
-            <div class="letter-footer">
-                {_('display.created', date=greeting.get('created', '').split('T')[0])}
-            </div>
         </div>
         """
         st.markdown(html_content, unsafe_allow_html=True)

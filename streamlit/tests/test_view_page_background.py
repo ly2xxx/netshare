@@ -33,7 +33,8 @@ def test_background_link_renders_one_letter_iframe_without_card():
     assert "with-background" in srcdoc
     assert "B" in srcdoc and "Hello" in srcdoc
     assert _cards(at) == []
-    assert at.button(key="view_write_own_card").label == "Write your own card"
+    assert at.button(key="view_write_own_card").label == "Build your own card"
+    assert len(at.button) == 1
 
 
 def test_link_without_background_keeps_one_airmail_card_and_no_iframe():
@@ -41,7 +42,8 @@ def test_link_without_background_keeps_one_airmail_card_and_no_iframe():
     assert len(_cards(at)) == 1
     assert len(at.get("iframe")) == 0
     assert not any("with-background" in src for src in _srcdocs(at))
-    assert at.button(key="view_write_own_card").label == "Write your own card"
+    assert at.button(key="view_write_own_card").label == "Build your own card"
+    assert len(at.button) == 1
 
 
 def test_background_view_escapes_message_html_once():
@@ -62,3 +64,5 @@ def test_missing_message_shows_invalid_data_error_without_background():
     assert len(at.error) == 1
     assert _("view_page.invalid_data") in at.error[0].value
     assert not any("with-background" in src for src in _srcdocs(at))
+    assert len(at.button) == 1
+    assert at.button[0].label == _("common.buttons.go_home")

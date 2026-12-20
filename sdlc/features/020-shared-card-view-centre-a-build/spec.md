@@ -1,55 +1,42 @@
-<!-- sdlc stage=spec model=deepseek-v4.1-flash:cloud from=intent.md@c0af2f5 -->
+<!-- sdlc stage=spec model=deepseek-v4.1-flash:cloud from=intent.md@f87d988 -->
 ## Summary
-The shared greeting-card view will replace the existing “Write your own card” button with a horizontally centred “Build your own card” link directly below the card. Activating the link will open the existing card-writing flow, and the label will be supplied through the existing translation file for every supported language.
+The shared card view keeps its existing tertiary `view_write_own_card` button, changes its displayed label to “Build your own card” through the translations file, and horizontally centres it below the card. Activating the button still clears query parameters and reruns the same page. The view-page card and background tests are updated for the new label and centred placement.
 
 ## Behaviour
-1. Given a non-funnel shared card view with a valid decoded greeting, when `render()` completes, then a single call-to-action link labelled with `get_text("view.write_your_own_card")` is rendered immediately below the greeting card.
-2. Given the app language is English, when the shared card view renders the call-to-action link, then its visible label is exactly `"Build your own card"`.
-3. Given a non-funnel shared card view with a valid decoded greeting, when the rendered output is inspected, then no `st.button` with key `"view_write_own_card"` and no visible label `"Write your own card"` is present.
-4. Given the call-to-action link is rendered below the card, when its layout position is inspected, then it is horizontally centred directly below the card.
-5. Given a user activates the call-to-action link on a shared card URL, when the activation is handled, then the shared-card query parameters are cleared and the existing card-writing flow is displayed.
-6. Given the query parameters are empty, when `render()` runs, then the existing invalid-data error and home button are shown and no “Build your own card” link is rendered.
-7. Given the query parameters are present but do not decode to a greeting, when `render()` runs, then the existing invalid-data error and home button are shown and no “Build your own card” link is rendered.
-8. Given the greeting type is `"funnel"`, when `render()` runs, then `render_funnel_view(query_params)` is used and no “Build your own card” link is added to the funnel view.
-9. Given any locale object already present in `streamlit/translations.json`, when `get_text("view.write_your_own_card")` is called for that locale, then it returns a non-empty localized label for the link.
-10. Given the existing automated test suite, when it is run without network access, secrets, or manual steps, then all existing tests pass.
+1. Given a valid shared greeting with no background, when the view renders, then exactly one `qg-card` markdown card is rendered as before.
+2. Given a valid shared greeting with a known background, when the view renders, then the existing background/iframe card path is rendered as before.
+3. Given a valid shared greeting, when the view renders, then exactly one Streamlit button with key `view_write_own_card` is present after the card/background content in the view order.
+4. Given the `view_write_own_card` button, when its rendered type is inspected, then it is `tertiary`.
+5. Given English translations, when the `view_write_own_card` button renders, then its label is `Build your own card`.
+6. Given `streamlit/translations.json`, when the existing `view.write_your_own_card` key is resolved for each language object currently present, then the key exists and returns a non-empty label, and for `en` it is exactly `Build your own card`.
+7. Given a valid shared greeting, when the layout around `view_write_own_card` is inspected, then the button is horizontally centred beneath the card/background with equal left and right surrounding space.
+8. Given the `view_write_own_card` button, when it is clicked, then all query parameters are cleared and the view reruns on the same page without an exception.
+9. Given query parameters that do not decode to a valid greeting, including a missing or empty message, when the view renders, then the existing `view_page.invalid_data` error is shown and no `view_write_own_card` button is rendered.
+10. Given the existing view-page card and background tests, when they run with the updated expectation, then they assert `Build your own card` for the `view_write_own_card` button and pass without network access, secrets, or manual steps.
 
 ## Interfaces
-### `streamlit/tabs/view_page.py`
-
-```python
-def render() -> None
-```
-Changed: in the non-funnel shared card branch, replace the existing `st.button(_("view.write_your_own_card"), type="tertiary", key="view_write_own_card")` with the centred call-to-action link labelled by `_("view.write_your_own_card")`. Activating the link clears `st.query_params` and reruns into the existing card-writing flow. No new function signature is added.
-
-```python
-def render_funnel_view(params: dict) -> None
-```
-Unchanged.
-
-### `streamlit/translations.json`
-
-Existing key to change:
-
-```json
-"view.write_your_own_card": "Build your own card"
-```
-
-- `en`: exactly `"Build your own card"`.
-- Every other locale object already present in `streamlit/translations.json`: same key with the approved translation of `"Build your own card"`.
-
-No new translation key is added.
+- `streamlit/tabs/view_page.py`
+  - `def render() -> None`: existing signature unchanged; the valid shared-card path renders the existing `view_write_own_card` tertiary button with the translated label and centred placement.
+  - `def render_funnel_view(params: dict) -> None`: existing signature unchanged; no behaviour change.
+  - No new exported functions, parameters, or return types are introduced.
+- `streamlit/translations.json`
+  - Existing key `view.write_your_own_card` in each language object currently present. For `"en"`, the value must be exactly `"Build your own card"`.
+- `streamlit/tests/test_view_page_card.py`
+  - Existing `def test_write_your_own_button_is_tertiary_and_clears_query():` must be updated to expect the label `"Build your own card"` and the centred placement, while keeping assertions for `type="tertiary"`, `key="view_write_own_card"`, and `st.query_params.clear()`.
+- `streamlit/tests/test_view_page_background.py`
+  - Existing `def test_background_link_renders_one_letter_iframe_without_card():` must expect the label `"Build your own card"`.
+  - Existing `def test_link_without_background_keeps_one_airmail_card_and_no_iframe():` must expect the label `"Build your own card"`.
 
 ## Out of scope
-- Changing the shared card’s content, layout, or visual design beyond replacing the call-to-action with a centred plain-text link.
+- Replacing the existing button with a new control or changing its interaction model.
+- Changing the shared card’s content or layout beyond relabelling and centring this control.
 - Changing the card builder flow, steps, or validation.
-- Changing the destination beyond the existing “Write your own card” control’s destination.
 - Changing other buttons or navigation labels.
 - Adding new languages or broader translation updates beyond the new label.
-- Adding an icon or special styling beyond horizontal centring and the app’s existing link styling.
+- Changing the funnel view.
 
 ## Open questions
-- The exact non-English translations for “Build your own card” are not provided. Assumption: the translation owner supplies them under the existing key `view.write_your_own_card` for every locale already present; English is exactly `"Build your own card"`.
-- The intent does not provide a new translation key name. Assumption: reuse the existing key `view.write_your_own_card` rather than inventing a new key.
-- “Card builder” destination is not otherwise defined. Assumption: the link uses the same destination as the current “Write your own card” control: clear `st.query_params` and rerun into the existing card-writing flow.
-- The exact mechanism for horizontal centring is not specified. Assumption: use the app’s existing link styling and an existing centred container/layout approach, with no icon.
+- The full list of supported languages and exact non-English translations for “Build your own card” are not shown. Assumption: update the existing `view.write_your_own_card` key in every language object already present in `streamlit/translations.json`, with English exactly `Build your own card`, and do not add new language objects.
+- The exact centring mechanism is not specified. Assumption: horizontal centring only, beneath the card/background, using the existing tertiary button styling and no other layout changes.
+- Whether the internal translation key changes. Assumption: keep the existing `view.write_your_own_card` key and change its displayed value.
+- Which tests must change. Assumption: update the named view-page card and background tests, plus any existing tests that assert the old label `Write your own card`.

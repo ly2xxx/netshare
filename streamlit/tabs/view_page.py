@@ -57,10 +57,17 @@ def render() -> None:
             unsafe_allow_html=True,
         )
 
-    # A quiet way to write one back
-    if st.button(_("view.write_your_own_card"), type="tertiary", key="view_write_own_card"):
-        st.query_params.clear()
-        st.rerun()
+    # A quiet way to write one back, centred beneath the card
+    _left, center, _right = st.columns([1, 1, 1])
+    with center:
+        if st.button(
+            _("view.write_your_own_card"),
+            type="tertiary",
+            key="view_write_own_card",
+            use_container_width=True,
+        ):
+            st.query_params.clear()
+            st.rerun()
 
 
 def render_funnel_view(params: dict) -> None:

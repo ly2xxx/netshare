@@ -96,7 +96,7 @@ def _can_go_next() -> bool:
     if _on_funnel():
         return not _missing_funnel_fields(step)
     if step == 2:
-        return not _missing_words()
+        return not _missing_words() and guided_greeting.message_fits()
     return True
 
 

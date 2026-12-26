@@ -22,7 +22,7 @@ from utils.url_utils import (
     convert_facebook_to_embed_url,
     convert_instagram_to_embed_url
 )
-from qr.generator import generate_qr_code
+from qr.generator import fits_in_qr, generate_qr_code
 from config import THEME_COLORS
 
 
@@ -79,6 +79,12 @@ def check_background_url(url) -> Tuple[Optional[str], str]:
 
     else:
         return 'invalid', _("components.video_validation.error")
+
+
+def greeting_fits(from_name: str, to_name: str, message: str, theme: str, **options) -> bool:
+    """Whether the card's link fits a QR code. Options as in create_holiday_greeting."""
+    return fits_in_qr(encode_greeting_to_url(create_holiday_greeting(
+        from_name=from_name, to_name=to_name, message=message, theme=theme, **options)))
 
 
 def build_greeting_qr(

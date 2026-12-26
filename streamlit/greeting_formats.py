@@ -41,15 +41,16 @@ def encode_greeting_to_url(greeting: Dict, base_url: str = GREETING_APP_URL) -> 
     to_name = greeting.get("to", "")
     theme = greeting.get("theme", "general")
     
-    # Use base64 + zlib compression for the message if it's long
-    if len(message) > 50:
-        # Compress and encode
-        compressed = zlib.compress(message.encode('utf-8'), level=9)
-        encoded_msg = base64.urlsafe_b64encode(compressed).decode('ascii')
-        msg_param = f"mc={encoded_msg}"  # mc = message compressed
+    # Use base64 + zlib compression for the message if it's long, or if that is
+    # shorter anyway: one Chinese character takes nine when URL encoded
+    plain_param = f"m={quote(message, safe='')}"
+    compressed = zlib.compress(message.encode('utf-8'), level=9)
+    encoded_msg = base64.urlsafe_b64encode(compressed).decode('ascii')
+    compressed_param = f"mc={encoded_msg}"  # mc = message compressed
+    if len(message) > 50 or len(compressed_param) < len(plain_param):
+        msg_param = compressed_param
     else:
-        # Short messages: just URL encode
-        msg_param = f"m={quote(message, safe='')}"
+        msg_param = plain_param
     
     # Build query string with short parameter names
     params = {
@@ -348,12 +349,12 @@ def get_greeting_stats(greeting_json: str) -> Dict:
 
     # QR code capacity reference (with High error correction)
     qr_versions = [
-        (10, 224),   # V10-H
-        (15, 432),   # V15-H
-        (20, 666),   # V20-H
-        (25, 952),   # V25-H
-        (30, 1276),  # V30-H
-        (40, 1852),  # V40-H
+        (10, 119),   # V10-H
+        (15, 220),   # V15-H
+        (20, 382),   # V20-H
+        (25, 535),   # V25-H
+        (30, 742),   # V30-H
+        (40, 1273),  # V40-H
     ]
 
     recommended_version = None
@@ -369,5 +370,5 @@ def get_greeting_stats(greeting_json: str) -> Dict:
         "byte_size": byte_size,
         "char_count": len(greeting_json),
         "recommended_qr_version": recommended_version,
-        "fits_in_qr": byte_size <= 1852  # Max capacity of V40-H
+        "fits_in_qr": byte_size <= 1273  # Max capacity of V40-H
     }

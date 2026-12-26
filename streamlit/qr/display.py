@@ -637,14 +637,17 @@ def display_greeting_letter(greeting: Dict) -> None:
         components.html(html_content, height=600, scrolling=True)
     else:
         # No background: use st.markdown() (inherits Streamlit CSS)
-        html_content = f"""
-        {container_opening}
-            {letter_to_plain}
-            <div class="letter-body">
-{message_html}
-            </div>
-            {letter_from}
-            {icon_html}
-        </div>
-        """
+        # No indents and no empty lines: Markdown ends the HTML at an empty line and
+        # shows an indented line after it as code. The message's own line breaks go
+        # in as &#10;, which the letter's pre-wrap style still shows as line breaks
+        body = message_html.replace("\r\n", "\n").replace("\n", "&#10;")
+        parts = [
+            container_opening,
+            letter_to_plain,
+            f'<div class="letter-body">\n{body}\n</div>',
+            letter_from,
+            icon_html,
+            '</div>',
+        ]
+        html_content = "\n".join(part for part in parts if part)
         st.markdown(html_content, unsafe_allow_html=True)

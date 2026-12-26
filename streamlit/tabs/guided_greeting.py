@@ -173,6 +173,18 @@ def _strip_message_html() -> None:
         st.session_state.guided_g_html_removed = True
 
 
+def message_fits() -> bool:
+    """Whether the card as stored so far fits a QR code."""
+    background = st.session_state.get("guided_g_background", "")
+    return components.greeting_fits(
+        st.session_state.get("guided_g_from", ""),
+        st.session_state.get("guided_g_to", ""),
+        st.session_state.get("guided_g_message", "") or "",
+        st.session_state.get("guided_g_theme", "general"),
+        background="" if _background_link_rejected(background) else background,
+    )
+
+
 def _render_message_step() -> None:
     """Words: the form on the left, the card on the right, and a length counter."""
     st.subheader(_("guided.steps.message.title"))
@@ -203,6 +215,8 @@ def _render_message_step() -> None:
         st.session_state.guided_g_message = message_value
         count = len(st.session_state.get("guided_g_message", "") or "")
         st.caption(_("guided.flow.counter", count=count))
+        if not message_fits():
+            st.warning(_("guided.flow.too_long"))
 
         visible_value = st.text_input(
             _("guided.greeting.visible_label"),
@@ -238,7 +252,7 @@ def _render_stamp_download(png_bytes: bytes, to_name: str, date_text: str) -> No
 
 
 def _render_generate_step() -> None:
-    """Send: build the code on arrival and show it as a stamp beside the letter."""
+    """Send: the code as a stamp beside the letter, then the settings, closed."""
     st.subheader(_("guided.steps.generate.title"))
 
     from_name = st.session_state.get("guided_g_from", "")
@@ -254,43 +268,77 @@ def _render_generate_step() -> None:
     if rejected:
         st.warning(_("guided.background.invalid_link_ignored"))
 
-    st.checkbox(_("guided.flow.all_sides"), key="guided_g_all_sides_input")
-    # How big the words are and how they look, on every card
-    text_size = st.slider(
-        _("guided.flow.text.size"),
-        min_value=80,
-        max_value=160,
-        value=st.session_state.get("guided_g_text_size", 100),
-        step=10,
-        format="%d%%",
-        key="guided_g_text_size_input",
-    )
-    font_labels = {
-        "clean": _("guided.flow.text.font_clean"),
-        "classic": _("guided.flow.text.font_classic"),
-        "handwritten": _("guided.flow.text.font_handwritten"),
-    }
-    text_font = st.segmented_control(
-        _("guided.flow.text.font"),
-        options=["clean", "classic", "handwritten"],
-        default=st.session_state.get("guided_g_text_font", "clean"),
-        required=True,
-        format_func=lambda value: font_labels[value],
-        key="guided_g_text_font_input",
-    )
-    emphasis_labels = {
-        "bold": _("guided.flow.text.bold"),
-        "italic": _("guided.flow.text.italic"),
-    }
-    emphasis = st.segmented_control(
-        _("guided.flow.text.emphasis"),
-        options=["bold", "italic"],
-        selection_mode="multi",
-        default=[name for name in ("bold", "italic")
-                 if st.session_state.get(f"guided_g_text_{name}", False)],
-        format_func=lambda value: emphasis_labels[value],
-        key="guided_g_text_emphasis_input",
-    )
+    # The code and its downloads come first; the settings under them run before
+    # the slot is filled, so a change shows in it straight away
+    result = st.container()
+    with st.expander(_("guided.flow.adjust")):
+        st.checkbox(_("guided.flow.all_sides"), key="guided_g_all_sides_input")
+        # How big the words are and how they look, on every card
+        text_size = st.slider(
+            _("guided.flow.text.size"),
+            min_value=80,
+            max_value=160,
+            value=st.session_state.get("guided_g_text_size", 100),
+            step=10,
+            format="%d%%",
+            key="guided_g_text_size_input",
+        )
+        font_labels = {
+            "clean": _("guided.flow.text.font_clean"),
+            "classic": _("guided.flow.text.font_classic"),
+            "handwritten": _("guided.flow.text.font_handwritten"),
+        }
+        text_font = st.segmented_control(
+            _("guided.flow.text.font"),
+            options=["clean", "classic", "handwritten"],
+            default=st.session_state.get("guided_g_text_font", "clean"),
+            required=True,
+            format_func=lambda value: font_labels[value],
+            key="guided_g_text_font_input",
+        )
+        emphasis_labels = {
+            "bold": _("guided.flow.text.bold"),
+            "italic": _("guided.flow.text.italic"),
+        }
+        emphasis = st.segmented_control(
+            _("guided.flow.text.emphasis"),
+            options=["bold", "italic"],
+            selection_mode="multi",
+            default=[name for name in ("bold", "italic")
+                     if st.session_state.get(f"guided_g_text_{name}", False)],
+            format_func=lambda value: emphasis_labels[value],
+            key="guided_g_text_emphasis_input",
+        )
+        # Where the message sits on a background letter (a plain letter has no picture to avoid)
+        text_y = 0
+        text_align = "left"
+        if background:
+            text_y = st.slider(
+                _("guided.flow.position.label"),
+                min_value=0,
+                max_value=100,
+                value=st.session_state.get("guided_g_text_y", 0),
+                step=5,
+                key="guided_g_text_y_input",
+                help=_("guided.flow.position.help"),
+            )
+            align_labels = {
+                "left": _("guided.flow.position.align_left"),
+                "center": _("guided.flow.position.align_center"),
+                "right": _("guided.flow.position.align_right"),
+            }
+            text_align = st.segmented_control(
+                _("guided.flow.position.align"),
+                options=["left", "center", "right"],
+                default=st.session_state.get("guided_g_text_align", "left"),
+                required=True,
+                format_func=lambda value: align_labels[value],
+                key="guided_g_text_align_input",
+            )
+            if text_align is None:
+                text_align = "left"
+            st.session_state.guided_g_text_y = int(text_y)
+            st.session_state.guided_g_text_align = text_align
     st.session_state.guided_g_text_size = int(text_size)
     st.session_state.guided_g_text_font = str(text_font or "clean")
     st.session_state.guided_g_text_bold = "bold" in (emphasis or [])
@@ -305,41 +353,17 @@ def _render_generate_step() -> None:
         text_style["text_bold"] = True
     if st.session_state.guided_g_text_italic:
         text_style["text_italic"] = True
-    # Where the message sits on a background letter (a plain letter has no picture to avoid)
-    text_y = 0
-    text_align = "left"
-    if background:
-        text_y = st.slider(
-            _("guided.flow.position.label"),
-            min_value=0,
-            max_value=100,
-            value=st.session_state.get("guided_g_text_y", 0),
-            step=5,
-            key="guided_g_text_y_input",
-            help=_("guided.flow.position.help"),
-        )
-        align_labels = {
-            "left": _("guided.flow.position.align_left"),
-            "center": _("guided.flow.position.align_center"),
-            "right": _("guided.flow.position.align_right"),
-        }
-        text_align = st.segmented_control(
-            _("guided.flow.position.align"),
-            options=["left", "center", "right"],
-            default=st.session_state.get("guided_g_text_align", "left"),
-            required=True,
-            format_func=lambda value: align_labels[value],
-            key="guided_g_text_align_input",
-        )
-        if text_align is None:
-            text_align = "left"
-        st.session_state.guided_g_text_y = int(text_y)
-        st.session_state.guided_g_text_align = text_align
     # Only a background letter carries a position; a plain card's link and letter stay as before
     # Left is the default, so it is left out like any other default
     position = {"text_y": text_y} if background else {}
     if background and text_align != "left":
         position["text_align"] = text_align
+    if not components.greeting_fits(
+        from_name, to_name, message, theme, background=background, **position, **text_style,
+    ):
+        with result:
+            st.warning(_("guided.flow.too_long"))
+        return
     url, png_bytes, _stats = components.build_greeting_qr(
         from_name, to_name, message, theme,
         background=background, visible_message=visible_message,
@@ -352,32 +376,33 @@ def _render_generate_step() -> None:
     date_text = date.today().isoformat()
     filename = "qr-greeting.png"
 
-    stamp_col, letter_col = st.columns([1, 1])
-    with stamp_col:
-        st.markdown(stamp_html(png_bytes, to_name, emoji, date_text), unsafe_allow_html=True)
-        st.download_button(
-            _("guided.flow.download"),
-            data=png_bytes,
-            file_name=filename,
-            mime="image/png",
-            key="guided_download_btn",
-            type="primary",
-            width="stretch",
-            on_click=log_download,
-            args=(filename,),
-        )
-        _render_stamp_download(png_bytes, to_name, date_text)
-    with letter_col:
-        display_greeting_letter({
-            "to": to_name,
-            "from": from_name,
-            "message": message,
-            "theme": theme,
-            "background": background,
-            "created": datetime.now().strftime("%Y-%m-%d"),
-            **position,
-            **text_style,
-        })
+    with result:
+        stamp_col, letter_col = st.columns([1, 1])
+        with stamp_col:
+            st.markdown(stamp_html(png_bytes, to_name, emoji, date_text), unsafe_allow_html=True)
+            st.download_button(
+                _("guided.flow.download"),
+                data=png_bytes,
+                file_name=filename,
+                mime="image/png",
+                key="guided_download_btn",
+                type="primary",
+                width="stretch",
+                on_click=log_download,
+                args=(filename,),
+            )
+            _render_stamp_download(png_bytes, to_name, date_text)
+        with letter_col:
+            display_greeting_letter({
+                "to": to_name,
+                "from": from_name,
+                "message": message,
+                "theme": theme,
+                "background": background,
+                "created": datetime.now().strftime("%Y-%m-%d"),
+                **position,
+                **text_style,
+            })
 
     st.code(url, language=None)
     st.caption(_("guided.flow.phone_tip"))

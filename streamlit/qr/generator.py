@@ -4,9 +4,21 @@ Handles QR code creation with theme icons and visible messages
 """
 
 import qrcode
+from qrcode.exceptions import DataOverflowError
 from PIL import Image, ImageDraw, ImageFont
 from config import THEME_ICONS
 from utils.image_utils import load_theme_icon
+
+
+def fits_in_qr(data: str, error_correction=qrcode.constants.ERROR_CORRECT_H) -> bool:
+    """Whether the largest QR code can hold this text."""
+    qr = qrcode.QRCode(version=None, error_correction=error_correction)
+    qr.add_data(data)
+    try:
+        qr.best_fit()
+    except (DataOverflowError, ValueError):  # qrcode 8.2 raises ValueError (version 41)
+        return False
+    return True
 
 
 def _colorize_position_markers(img: Image.Image, qr: qrcode.QRCode, ring_color: str) -> Image.Image:
